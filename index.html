@@ -35,7 +35,7 @@ a{color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--rule2)}
 .prog{position:absolute;left:0;bottom:-1px;height:2px;background:var(--accent);width:0}
 /* hero */
 .hero{padding-top:80px;padding-bottom:48px}
-h1{font-weight:300;font-size:clamp(52px,9vw,128px);line-height:.95;letter-spacing:-.02em;margin:0 0 24px}
+h1{font-weight:300;font-size:clamp(52px,8vw,112px);line-height:.95;letter-spacing:-.02em;margin:0 0 24px}
 .lede{font-size:18px;color:var(--ink2);max-width:52ch;margin:0 0 32px}
 .ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ink)}
@@ -47,6 +47,16 @@ button{font:inherit;cursor:pointer}
 .btn{border:1px solid var(--ink)}
 .btn.quiet{border-color:var(--rule2);color:var(--ink2)}
 button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* globe */
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center}
+.globe{position:relative;aspect-ratio:1;max-width:520px;width:100%;margin-left:auto}
+.globe svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}.globe svg:active{cursor:grabbing}
+.globe .gfail{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink2);font-size:14px;padding:24px;border:1px solid var(--rule);border-radius:50%}
+.gctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:flex-end;margin-top:16px}
+.seg.sm button{min-height:36px;padding:0 14px;font-size:13px}
+.gcap{font-size:13px;color:var(--ink3)}
+.gnote{font-size:13px;color:var(--ink3);text-align:right;margin:8px 0 0;max-width:none}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}.globe{margin:0 auto;max-width:420px}.gctl{justify-content:center}.gnote{text-align:center}}
 /* finding + readout */
 .finding{font-weight:300;font-size:clamp(22px,2.6vw,32px);line-height:1.3;max-width:46ch;margin:0 0 48px;text-wrap:pretty}
 .readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule)}
@@ -130,7 +140,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
 </div></header>
 
 <main id="top">
-<div class="wrap hero">
+<div class="wrap hero hero-grid">
+ <div>
   <h1>Belmont, Arizona</h1>
   <p class="lede">Six city systems for 182,000 residents, simulated across one July weekday on 24,800 acres west of Phoenix. Scrub through the hours or switch scenarios to see each system respond.</p>
   <div class="ctrl">
@@ -141,6 +152,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
     </div>
     <button class="btn" id="play">Play the day</button>
   </div>
+ </div>
+ <figure style="margin:0">
+  <div class="globe" id="globe"><svg id="gsvg" role="img" aria-label="Globe showing the location of Belmont, Arizona. Drag to rotate."></svg></div>
+  <div class="gctl"><span class="gcap">Drag to rotate</span><div class="seg sm" role="group" aria-label="Map view" id="gview"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="az" aria-pressed="false">Arizona</button><button data-v="site" aria-pressed="false">Site</button></div></div>
+  <figcaption class="gnote">Belmont site, approximate: 24,800 acres off I-10 between Buckeye and Tonopah, about 45 miles west of Phoenix</figcaption>
+ </figure>
 </div>
 
 <div class="wrap">
@@ -412,6 +429,55 @@ addEventListener("scroll",()=>{const m=document.documentElement.scrollHeight-inn
 for(const b of $("scen").children)b.setAttribute("aria-pressed",b.dataset.s===scen);
 const target=hour;
 if(!RM&&!qs.has("h")){hour=0;recompute();requestAnimationFrame(()=>setTimeout(()=>{hour=target;render()},350))}else recompute();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const box=document.getElementById("globe"),svgEl=document.getElementById("gsvg");
+const fail=()=>{box.innerHTML='<div class="gfail">The map data did not load. Belmont sits at about 33.45° N, 112.85° W, west of Phoenix.</div>'};
+if(!window.d3||!window.topojson){fail()}else{
+const B=[-112.85,33.5],PL=[{n:"Phoenix",c:[-112.074,33.448],v:["az","site"],dy:4},{n:"Buckeye",c:[-112.584,33.370],v:["site"],dy:16},{n:"Tonopah",c:[-112.937,33.494],v:["site"],dy:18,end:1}];
+const I10={type:"LineString",coordinates:[[-112.07,33.46],[-112.3,33.46],[-112.48,33.44],[-112.6,33.44],[-112.78,33.44],[-112.94,33.47],[-113.1,33.52],[-113.35,33.6]]};
+const VIEWS={globe:{c:B,k:1},az:{c:[-111.8,34.2],k:11},site:{c:[-112.5,33.5],k:72}};
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let rot=[-20,-15,0],k=1,view="globe",land,az,timer;
+const proj=d3.geoOrthographic().clipAngle(90).precision(.3),path=d3.geoPath(proj),grat=d3.geoGraticule10();
+const svg=d3.select(svgEl);
+const foot=d3.geoCircle().center(B).radius(.0508)();
+function draw(){
+  const S=svgEl.clientWidth;if(!S||!land)return;const R=S/2-2;
+  proj.scale(R*k).translate([S/2,S/2]).rotate(rot);
+  const ctr=[-rot[0],-rot[1]],vis=c=>d3.geoDistance(c,ctr)<Math.PI/2-.02;
+  const site=k>40;
+  let h=`<defs><clipPath id="gclip"><circle cx="${S/2}" cy="${S/2}" r="${R}"/></clipPath></defs><g clip-path="url(#gclip)">`+
+   `<path d="${path({type:"Sphere"})}" fill="var(--surface)"/>`+
+   `<path d="${path(grat)}" fill="none" stroke="var(--rule)" stroke-width="1"/>`+
+   `<path d="${path(land)}" fill="#e2dfd8" stroke="#fff" stroke-width=".6"/>`+
+   `<path d="${path(az)}" fill="${site?"none":"rgba(232,100,58,.16)"}" stroke="var(--accent)" stroke-width="${k>2?1.2:.8}"/>`;
+  if(site){const m=proj(I10.coordinates[7]);h+=`<path d="${path(I10)}" fill="none" stroke="var(--ink3)" stroke-width="2"/><text x="${proj([-112.3,33.46])[0]}" y="${proj([-112.3,33.46])[1]+18}" font-size="12" fill="var(--ink3)">I-10, approximate</text>`+
+   `<path d="${path(foot)}" fill="rgba(232,100,58,.22)" stroke="var(--accent)" stroke-width="1.5"/>`}
+  PL.forEach(p=>{if(p.v.includes(view)&&k>3&&vis(p.c)){const[x,y]=proj(p.c);h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/><text x="${p.end&&site?x-8:x+8}" y="${y+(site?p.dy:4)}"${p.end&&site?' text-anchor="end"':""} font-size="13" fill="var(--ink2)">${p.n}</text>`}});
+  if(vis(B)){const[x,y]=proj(B);h+=(site?"":`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="var(--accent)" stroke-opacity=".45"/>`)+`<circle cx="${x}" cy="${y}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-(site?24:16)}" text-anchor="middle" font-size="14" fill="var(--ink)">${site?"Belmont site":"Belmont"}</text>`}
+  h+=`</g><circle cx="${S/2}" cy="${S/2}" r="${R}" fill="none" stroke="var(--rule2)"/>`;
+  svgEl.innerHTML=h;
+}
+function go(v,instant){
+  view=v;for(const b of document.querySelectorAll("#gview button"))b.setAttribute("aria-pressed",b.dataset.v===v);
+  const T=VIEWS[v],r1=[-T.c[0],-T.c[1],0],r0=rot.slice(),k0=k;
+  if(timer)timer.stop();
+  if(instant||RM){rot=r1;k=T.k;draw();return}
+  const ir=d3.interpolate(r0,r1),lk0=Math.log(k0),lk1=Math.log(T.k);
+  timer=d3.timer(e=>{const t=Math.min(1,e/1400),q=d3.easeCubicInOut(t);rot=ir(q);k=Math.exp(lk0+(lk1-lk0)*q);draw();if(t>=1)timer.stop()});
+}
+svg.call(d3.drag().on("start",()=>{if(timer)timer.stop()}).on("drag",e=>{const S=svgEl.clientWidth,s=75/(S/2*k);rot=[rot[0]+e.dx*s,Math.max(-89,Math.min(89,rot[1]-e.dy*s)),0];draw()}));
+document.getElementById("gview").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.v)});
+new ResizeObserver(draw).observe(svgEl);
+Promise.all([fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(r=>r.json()),fetch("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json").then(r=>r.json())])
+ .then(([w,u])=>{land=topojson.feature(w,w.objects.land);az=topojson.feature(u,u.objects.states).features.find(f=>f.id==="04");draw();go("globe")})
+ .catch(fail);
+}
 }
 </script>
 </body>
