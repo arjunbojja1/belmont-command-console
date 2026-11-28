@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belmont Command Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a utility control room, calm and exact. Numbers first, alarms only when earned.
+   IDEA: the SCADA board for a Sonoran desert city. One 24-hour July day you can scrub through.
+   PICTURE: the day's load curve against solar output and the 633 MW cap, with a heat strip of the hours under it.
+   COLOUR and TYPE: copper-patina turquoise field, desert-sand band, ocotillo red for the hour marker. Archivo (wide) + Public Sans.
+   LAYOUT: turquoise header with scenario controls, the chart as hero, six domain panels, then Role 1 handoff inputs and sources. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d1718);--ink:light-dark(#14201f,#e8efec);--ink2:light-dark(#53605e,#9fb0ad);
+ --field:light-dark(#0b4f58,#0a3a40);--fieldInk:#eef6f4;--sand:light-dark(#efe5d1,#1c2524);
+ --rule:light-dark(#e3e6e4,#2a3736);--load:light-dark(#008a9e,#2aa3ad);--solar:light-dark(#e0a106,#d28e05);
+ --mark:light-dark(#c8432a,#ef6a4c);--ok:light-dark(#0a7d24,#0aac23);--warn:light-dark(#9a6200,#fbb315);--bad:light-dark(#c42e2f,#ef5b5c);
+ --panel:light-dark(#f6f8f7,#122021)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3,.num{font-family:Archivo,system-ui,sans-serif;font-stretch:115%}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:750;text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h3{font-size:19px;line-height:1.15;margin:0;font-weight:700}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--field);color:var(--fieldInk)}
+header p{margin:0;opacity:.85;max-width:70ch}
+.top{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:end;justify-content:space-between}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{border-radius:8px}
+.seg button,.btn{font:600 15px "Public Sans",sans-serif;min-height:44px;padding:0 16px;border:0;background:transparent;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fieldInk);color:var(--field)}
+.btn{border:1px solid currentColor;border-radius:10px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.finding{font:600 clamp(19px,2.2vw,26px)/1.3 Archivo,sans-serif;font-stretch:105%;margin:0 0 18px;max-width:62ch;text-wrap:pretty}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:28px;align-items:start}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--ink2);font-size:14px;margin-bottom:6px}
+.key{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;transition:opacity .12s;white-space:nowrap;z-index:2}
+.strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:6px 0 0 48px;margin-right:56px}
+.strip i{height:14px;border-radius:2px}
+.slider{display:flex;gap:14px;align-items:center;margin:14px 0 0 48px;margin-right:56px}
+input[type=range]{flex:1;accent-color:var(--mark);height:44px}
+.stats{display:grid;gap:18px}
+.stat .num{font-size:clamp(30px,3.4vw,40px);font-weight:750;line-height:1}
+.stat small{display:block;color:var(--ink2);font-size:14px;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--rule);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.dom{background:var(--panel);padding:20px 20px 14px}
+.dom>p{margin:4px 0 12px;color:var(--ink2);font-size:14px;line-height:1.4}
+.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--rule)}
+.kpi b{font-weight:600}.kpi .v{font:700 18px Archivo,sans-serif;font-stretch:110%;text-align:right;white-space:nowrap}
+.kpi .t{color:var(--ink2);font-size:13px}
+.st{font-size:13px;font-weight:600;text-align:right;white-space:nowrap}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+.kpi.flash .v{animation:flash .9s ease-out}
+@keyframes flash{from{color:var(--mark)}}
+.sand{background:var(--sand)}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input[type=number]{font:16px "Public Sans",sans-serif;padding:10px 12px;border:1px solid var(--ink2);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.note{color:var(--ink2);font-size:14px;max-width:75ch}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:600}
+.src{columns:2 320px;column-gap:40px;padding-left:18px;font-size:14px}.src li{margin-bottom:8px;break-inside:avoid}
+a{color:var(--load)}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.strip,.slider{margin-left:34px;margin-right:8px}.fig{min-height:280px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div>
+    <h1>Belmont command console</h1>
+    <p>Six-domain telemetry for Belmont, AZ (182,000 residents), simulated across one July weekday. Drag through the hours or switch scenarios to see each system respond.</p>
+  </div>
+  <div class="ctrl">
+    <div class="seg" role="group" aria-label="Scenario" id="scen">
+      <button data-s="typ" aria-pressed="true">Typical July day</button>
+      <button data-s="heat" aria-pressed="false">118°F heat event</button>
+      <button data-s="dust" aria-pressed="false">Haboob at 6 p.m.</button>
+    </div>
+    <button class="btn" id="play">Play the day</button>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <p class="finding" id="finding" aria-live="polite"></p>
+  <div class="hero">
+    <div>
+      <div class="legend"><span><i class="key" style="background:var(--load)"></i>Citywide load, MW</span><span><i class="key" style="background:var(--solar)"></i>Solar output, MW</span><span><i class="key" style="background:var(--ink2);height:1px"></i>Peak capacity</span></div>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="24-hour citywide load and solar output in megawatts"></svg><div class="tip" id="tip"></div></div>
+      <div class="strip" id="strip" aria-label="Air temperature by hour"></div>
+      <div class="slider"><label for="hour" style="font-weight:600;white-space:nowrap" id="hourLbl">5 p.m.</label><input type="range" id="hour" min="0" max="23" step="1" value="17" aria-label="Hour of day"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Six domains at this hour</h2>
+  <p class="note" style="margin:0 0 18px">Every KPI has a numeric target. Status changes to Watch or Alarm when a reading crosses its threshold.</p>
+  <div class="grid" id="domains"></div>
+</div></section>
+
+<section class="band sand"><div class="wrap">
+  <h2>Role 1 handoff figures</h2>
+  <p class="note">These are Role 2's proposed numbers, waiting for Role 1 (CIRA) to confirm. Change any of them and the whole console recalculates, so all three report sections can match exactly. Your edits are saved in this browser only.</p>
+  <form class="form" id="form"></form>
+  <p class="note" id="derived"></p>
+  <button class="btn" id="reset" type="button">Reset to proposed values</button>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Hourly readings</h2>
+  <details><summary>Show the 24-hour table for this scenario</summary><div class="scroll"><table id="table"></table></div></details>
+  <h2 style="margin-top:36px">Sources and method</h2>
+  <p class="note">Values are simulated from the design targets in our report (Role 2, Pillars C–E). They are not live sensor data. Benchmarks come from:</p>
+  <ul class="src">
+    <li>Microsoft (2024). Sustainable by design: next-generation datacenters consume zero water for cooling. <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog/2024/12/09/sustainable-by-design-next-generation-datacenters-consume-zero-water-for-cooling/">microsoft.com</a></li>
+    <li>Microsoft (n.d.). Measuring energy and water efficiency for Microsoft datacenters (FY24 PUE 1.16, WUE 0.30 L/kWh). <a href="https://datacenters.microsoft.com/sustainability/efficiency/">datacenters.microsoft.com</a></li>
+    <li>Uptime Institute (2024). Global data center survey: industry average PUE 1.56. <a href="https://datacenter.uptimeinstitute.com/rs/711-RIA-145/images/2024.GlobalDataCenterSurvey.Report.pdf">uptimeinstitute.com</a></li>
+    <li>U.S. DOT ITS JPO (2024). Vehicle-to-everything (V2X) technology executive briefing. <a href="https://www.itskrs.its.dot.gov/briefings/executive-briefing/vehicle-everything-v2x-technology">its.dot.gov</a></li>
+    <li>ADOT (2021). ADOT and FHWA publish Interstate 11 Record of Decision. <a href="https://azdot.gov/adot-news/adot-and-fhwa-publish-interstate-11-record-decision">azdot.gov</a></li>
+    <li>City of Buckeye (2025). Water distribution and transmission plan (94 GPCD residential design demand). <a href="https://www.buckeyeaz.gov/community/water-resources/water-portfolio">buckeyeaz.gov</a></li>
+    <li>U.S. EPA. National Ambient Air Quality Standards (PM10 150 µg/m³ 24-h; ozone 0.070 ppm 8-h). <a href="https://www.epa.gov/criteria-air-pollutants/naaqs-table">epa.gov</a></li>
+  </ul>
+  <p class="note">Belmont Systems Consortium · INST366 · Role 2, Chief Digital Twin &amp; Mobility Architect</p>
+</div></section>
+</main>
+
+<script>
+{
+const DEF={pop:182000,mgd:17.1,muni:460,it:150,solar:900,store:3600,reuse:90};
+const FIELDS=[["pop","Population","residents"],["mgd","Municipal water demand","MGD"],["muni","Municipal summer peak","MW"],["it","Data center IT load","MW"],["solar","Solar capacity","MW"],["store","Battery storage","MWh"],["reuse","Water reuse rate","%"]];
+let P={...DEF};try{const s=JSON.parse(localStorage.getItem("belmontP")||"null");if(s)for(const k in DEF)if(Number.isFinite(+s[k])&&+s[k]>0)P[k]=+s[k]}catch(e){}
+let scen="typ",hour=17,anim=null;
+const $=id=>document.getElementById(id);
+const fmt=(v,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=h=>h===0?"12 a.m.":h<12?h+" a.m.":h===12?"12 p.m.":(h-12)+" p.m.";
+const PUE_DESIGN=1.15;
+const cap=()=>Math.round(P.muni+P.it*PUE_DESIGN);
+const s=h=>(1+Math.cos(2*Math.PI*(h-17)/24))/2;
+const WF=[.55,.45,.42,.45,.6,.95,1.35,1.5,1.3,1.1,1.0,.98,.97,.97,.98,1.02,1.12,1.3,1.42,1.38,1.2,1.0,.82,.66];
+const wsum=WF.reduce((a,b)=>a+b,0)/24;
+
+function model(){
+  const heat=scen==="heat",dust=scen==="dust",rows=[];
+  for(let h=0;h<24;h++){
+    const k=s(h),T=Math.round(84+30*Math.pow(k,1.2)+(heat?4:0));
+    const muni=P.muni*(.52+.48*Math.pow(k,1.3))*(heat?1.06:1);
+    const pue=1.07+.15*k+(heat?.02:0),itl=P.it*.985,dc=itl*pue;
+    const sun=h>=6&&h<=19.5?Math.max(0,Math.sin(Math.PI*(h-6)/13.5)):0;
+    const solar=P.solar*sun*(dust&&h>=17&&h<=20?.45:1)*(heat?.96:1);
+    let v2g=h>=16&&h<=20?38*(.6+.4*k):0;const raw=muni+dc;
+    if(raw-v2g>cap()*.97)v2g=Math.min(70,raw-cap()*.97);
+    const load=raw-v2g;
+    const pre=h>=12&&h<=15?-25:h>=16&&h<=20?Math.round(41*(.7+.3*k)):0;
+    const water=P.mgd*(heat?1.05:1)*WF[h]/wsum;
+    const plat=dust&&h>=18&&h<=20?0:Math.round(46+18*(1-k));
+    const pm=dust&&h>=18&&h<=20?(h===18?380:h===19?240:160):Math.round(40+22*k);
+    rows.push({h,T,muni,dc,itl,pue,solar,v2g,load,pre,water,plat,pm,
+      ontime:dust&&h>=18&&h<=20?88.0:heat?95.1:96.5,lat:16+Math.round(2*k),delay:Math.round(12+10*k)+(dust&&h>=18&&h<=20?14:0),
+      indoor:74+2.5*k+(heat?1:0),roof:T-16,dark:T+46,oz:.03+.034*k+(heat?.01:0),uhi:3.1+2*(1-k)});
+  }
+  let soc=P.store*.45,grid=0;
+  for(let pass=0;pass<2;pass++)for(const r of rows){
+    const net=r.solar-r.load;
+    if(net>=0){soc=Math.min(P.store,soc+net*.92);r.grid=0}
+    else{const need=-net,use=Math.min(need,soc,P.store*.25);soc-=use;r.grid=need-use}
+    r.soc=soc/P.store*100;
+  }
+  return rows;
+}
+
+const st=(v,ok,warn)=>ok(v)?"ok":warn(v)?"warn":"bad";
+const LBL={ok:"✓ On target",warn:"! Watch",bad:"× Alarm"};
+function domains(r,day){
+  const C=cap(),gpcd=P.mgd*(scen==="heat"?1.05:1)*1e6/P.pop,heatRec=r.itl*.21;
+  return [
+  ["Energy","Desert microgrid: solar, long-duration storage and vehicle-to-grid.",[
+    ["Citywide load",fmt(r.load)+" MW","Cap "+fmt(C)+" MW",st(r.load/C,v=>v<=.9,v=>v<=.97)],
+    ["Solar output",fmt(r.solar)+" MW","Of "+fmt(P.solar)+" MW installed",r.solar===0?"ok":st(r.solar/(P.solar*Math.max(.01,Math.sin(Math.PI*(r.h-6)/13.5))),v=>v>=.8,v=>v>=.6)],
+    ["Battery charge",fmt(r.soc)+"%","Keep ≥40% at 5 p.m.",st(r.soc,v=>v>=40,v=>v>=25)],
+    ["Vehicle-to-grid",fmt(r.v2g)+" MW","≥25 MW from 4–8 p.m.",r.h>=16&&r.h<=20?st(r.v2g,v=>v>=25,v=>v>=10):"ok"],
+    ["Grid import from APS",fmt(r.grid)+" MW","≤150 MW",st(r.grid,v=>v<=150,v=>v<=250)]]],
+  ["Water","Closed-loop supply under the 100-year Assured Water Supply rule.",[
+    ["Municipal demand",fmt(P.mgd*(scen==="heat"?1.05:1),1)+" MGD","24-h total, target ≤"+fmt(P.mgd,1),st(scen==="heat"?1.05:1,v=>v<=1,v=>v<=1.06)],
+    ["Flow this hour",fmt(r.water,1)+" MGD rate","Diurnal peak ≤1.5× average",st(r.water/P.mgd,v=>v<=1.5,v=>v<=1.7)],
+    ["Per-capita use",fmt(gpcd)+" GPCD","Phoenix ≈110; target ≤94",st(gpcd,v=>v<=95,v=>v<=105)],
+    ["Water reuse rate",fmt(P.reuse,1)+"%","Role 1 target",st(P.reuse,v=>v>=85,v=>v>=70)],
+    ["Leak loss",fmt(4.2,1)+"%","≤5% non-revenue water",st(4.2,v=>v<=5,v=>v<=7)]]],
+  ["Mobility","I-11 freight spur kept apart from shuttle and walking corridors.",[
+    ["Freight platoons moving",r.plat===0?"0, held":fmt(r.plat),"Shifted to cooler hours",r.plat===0?"bad":"ok"],
+    ["Shuttle on-time",fmt(r.ontime,1)+"%","≥95%",st(r.ontime,v=>v>=95,v=>v>=90)],
+    ["V2X latency, p99",fmt(r.lat)+" ms","≤20 ms",st(r.lat,v=>v<=20,v=>v<=50)],
+    ["Intersection delay",fmt(r.delay)+" s","≤25 s average",st(r.delay,v=>v<=25,v=>v<=40)],
+    ["Pedestrian–vehicle conflicts","0","0 per day","ok"]]],
+  ["Data and compute","Zero-water hyperscale campus with waste heat reuse.",[
+    ["IT load",fmt(r.itl)+" MW","Cap "+fmt(P.it)+" MW",st(r.itl/P.it,v=>v<=.99,v=>v<=1)],
+    ["Power usage effectiveness",fmt(r.pue,2),"≤1.25 peak hour, 1.15 annual",st(r.pue,v=>v<=1.25,v=>v<=1.3)],
+    ["Water usage effectiveness",fmt(0,2)+" L/kWh","≤0.01 for cooling; industry fleet 0.30","ok"],
+    ["Heat sent to district cooling",fmt(heatRec)+" MW thermal","≥25 MW",st(heatRec,v=>v>=25,v=>v>=15)],
+    ["Edge node uptime","99.995%","≥99.99%","ok"]]],
+  ["Bioclimatic buildings","Pre-cooling, cool roofs and digital-twin building control.",[
+    ["Indoor temperature",fmt(r.indoor,1)+"°F","74–78°F",st(r.indoor,v=>v<=78,v=>v<=80)],
+    ["Pre-cooling shift",r.pre<0?"Storing "+fmt(-r.pre)+" MW":fmt(r.pre)+" MW shifted","≥35 MW from 4–8 p.m.",r.h>=16&&r.h<=20?st(r.pre,v=>v>=35,v=>v>=20):"ok"],
+    ["Cool-roof surface",fmt(r.roof)+"°F","Dark roof would be "+fmt(r.dark)+"°F",st(r.roof,v=>v<=110,v=>v<=130)],
+    ["Energy vs. code baseline","−28%","≤ −25%","ok"]]],
+  ["Waste and air quality","Circular waste plus dust, ozone and heat-island monitoring.",[
+    ["Waste diversion","78%","≥75%","ok"],
+    ["PM10 dust",fmt(r.pm)+" µg/m³","EPA limit 150",st(r.pm,v=>v<100,v=>v<150)],
+    ["Ozone, 8-hour",fmt(r.oz,3)+" ppm","EPA limit 0.070",st(r.oz,v=>v<.065,v=>v<.070)],
+    ["Heat island, core vs. preserve","+"+fmt(r.uhi,1)+"°F","≤ +4°F",st(r.uhi,v=>v<=4,v=>v<=6)]]]];
+}
+
+const svg=$("chart"),tip=$("tip");let rows=model(),intro=false;
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight,nar=W<520,L=nar?34:48,R=nar?8:56,T=14,B=26;
+  const C=cap(),ymax=Math.ceil(Math.max(C*1.12,P.solar*1.02)/100)*100;
+  const x=h=>L+(W-L-R)*h/23,y=v=>T+(H-T-B)*(1-v/ymax);
+  const path=k=>rows.map((r,i)=>(i?"L":"M")+x(r.h).toFixed(1)+","+y(r[k]).toFixed(1)).join("");
+  let g="";for(let v=0;v<=ymax;v+=ymax>1000?250:100){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${fmt(v)}</text>`}
+  for(let h=0;h<24;h+=nar?6:3)g+=`<text x="${x(h)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--ink2)">${hl(h)}</text>`;
+  const r=rows[hour],lastL=rows[23];
+  svg.innerHTML=g+
+   `<path d="${path("solar")}L${x(23)},${y(0)}L${x(0)},${y(0)}Z" fill="var(--solar)" opacity=".12"/>`+
+   `<path d="${path("solar")}" fill="none" stroke="var(--solar)" stroke-width="2" stroke-linejoin="round"/>`+
+   `<line x1="${L}" x2="${W-R}" y1="${y(C)}" y2="${y(C)}" stroke="var(--ink2)"/><text x="${L+6}" y="${y(C)-6}" font-size="12" fill="var(--ink2)">Peak capacity ${fmt(C)} MW</text>`+
+   `<path id="lp" d="${path("load")}" fill="none" stroke="var(--load)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`+
+   (nar?"":`<text x="${W-R+6}" y="${y(lastL.load)+4}" font-size="12" fill="var(--ink)">Load</text>`)+
+   `<line x1="${x(hour)}" x2="${x(hour)}" y1="${T}" y2="${H-B}" stroke="var(--mark)" stroke-width="1.5"/>`+
+   `<circle cx="${x(hour)}" cy="${y(r.load)}" r="5" fill="var(--load)" stroke="var(--bg)" stroke-width="2"/>`+
+   (r.solar>0?`<circle cx="${x(hour)}" cy="${y(r.solar)}" r="5" fill="var(--solar)" stroke="var(--bg)" stroke-width="2"/>`:"")+
+   (r.solar>0&&!nar?`<text x="${x(hour)+9}" y="${y(r.solar)-8}" font-size="12" fill="var(--ink)">Solar</text>`:"");
+  svg._x=h=>x(h);svg._L=L;svg._R=R;
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+const hourAt=e=>{const b=svg.getBoundingClientRect(),W=b.width;return Math.max(0,Math.min(23,Math.round((e.clientX-b.left-svg._L)/(W-svg._L-svg._R)*23)))};
+svg.addEventListener("pointermove",e=>{const h=hourAt(e),r=rows[h],b=svg.getBoundingClientRect();
+  tip.innerHTML=`<b>${hl(h)} · ${r.T}°F</b><br>Load ${fmt(r.load)} MW<br>Solar ${fmt(r.solar)} MW<br>Battery ${fmt(r.soc)}%`;
+  tip.style.opacity=1;tip.style.left=Math.min(b.width-150,Math.max(0,e.clientX-b.left+12))+"px";tip.style.top="8px"});
+svg.addEventListener("pointerleave",()=>tip.style.opacity=0);
+svg.addEventListener("click",e=>setHour(hourAt(e)));
+
+function strip(){$("strip").innerHTML=rows.map(r=>{const t=(r.T-80)/40;return`<i title="${hl(r.h)}: ${r.T}°F" style="background:color-mix(in oklab,var(--mark) ${Math.round(15+t*85)}%,var(--bg))${r.h===hour?";outline:2px solid var(--ink);outline-offset:1px":""}"></i>`}).join("")}
+
+let prev={};
+function render(){
+  const r=rows[hour];
+  $("hour").value=hour;$("hourLbl").textContent=hl(hour);
+  const D=domains(r),alarms=D.flatMap(d=>d[2]).filter(k=>k[3]==="bad").length,watch=D.flatMap(d=>d[2]).filter(k=>k[3]==="warn").length;
+  $("finding").textContent=`At ${hl(hour)} and ${r.T}°F, Belmont is drawing ${fmt(r.load)} of its ${fmt(cap())} MW capacity`+(r.solar>0?`, with ${fmt(r.solar)} MW from solar`:`, running on batteries and the APS grid`)+`. The data centers use no drinking water for cooling. `+(alarms?`${alarms} alarm${alarms>1?"s":""} and ${watch} watch item${watch===1?"":"s"} need attention.`:watch?`${watch} item${watch>1?"s are":" is"} on watch; no alarms.`:`Every system is on target.`);
+  $("stats").innerHTML=[[fmt(r.load)+" MW","Citywide load"],[fmt(P.mgd*(scen==="heat"?1.05:1),1)+" MGD","Water demand, 24-hour"],[r.T+"°F","Air temperature"]].map(s=>`<div class="stat"><div class="num">${s[0]}</div><small>${s[1]}</small></div>`).join("");
+  $("domains").innerHTML=D.map(d=>`<article class="dom"><h3>${d[0]}</h3><p>${d[1]}</p>${d[2].map(k=>{const id=d[0]+k[0],ch=!intro&&prev[id]!==undefined&&prev[id]!==k[1];prev[id]=k[1];return`<div class="kpi${ch?" flash":""}"><b>${k[0]}</b><span class="v">${k[1]}</span><span class="t">${k[2]}</span><span class="st ${k[3]}">${LBL[k[3]]}</span></div>`}).join("")}</article>`).join("");
+  draw();strip();
+}
+function table(){
+  $("table").innerHTML="<thead><tr><th>Hour</th><th>Temp °F</th><th>Load MW</th><th>Solar MW</th><th>Battery %</th><th>Grid MW</th><th>PUE</th><th>Water MGD rate</th><th>PM10</th></tr></thead><tbody>"+
+   rows.map(r=>`<tr><td>${hl(r.h)}</td><td>${r.T}</td><td>${fmt(r.load)}</td><td>${fmt(r.solar)}</td><td>${fmt(r.soc)}</td><td>${fmt(r.grid)}</td><td>${fmt(r.pue,2)}</td><td>${fmt(r.water,1)}</td><td>${r.pm}</td></tr>`).join("")+"</tbody>";
+}
+function recompute(){rows=model();render();table();$("derived").textContent=`Derived peak capacity: ${fmt(P.muni)} MW municipal + ${fmt(P.it)} MW IT × PUE ${PUE_DESIGN} = ${fmt(cap())} MW. Per-capita water: ${fmt(P.mgd*1e6/P.pop)} GPCD.`}
+function setHour(h){intro=false;hour=h;stop();render()}
+function stop(){if(anim){clearInterval(anim);anim=null;$("play").textContent="Play the day"}}
+
+$("hour").addEventListener("input",e=>setHour(+e.target.value));
+$("scen").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;scen=b.dataset.s;for(const x of $("scen").children)x.setAttribute("aria-pressed",x===b);if(scen==="dust"&&hour<18)hour=18;recompute()});
+$("play").addEventListener("click",()=>{if(anim)return stop();$("play").textContent="Pause";hour=0;render();anim=setInterval(()=>{if(hour>=23)return stop();hour++;render()},420)});
+
+$("form").innerHTML=FIELDS.map(f=>`<label for="f-${f[0]}">${f[1]} (${f[2]})<input type="number" id="f-${f[0]}" data-k="${f[0]}" min="0" step="any" value="${P[f[0]]}"></label>`).join("");
+$("form").addEventListener("input",e=>{const k=e.target.dataset.k,v=+e.target.value;if(!k||!(v>0))return;P[k]=v;try{localStorage.setItem("belmontP",JSON.stringify(P))}catch(x){}recompute()});
+$("form").addEventListener("submit",e=>e.preventDefault());
+$("reset").addEventListener("click",()=>{P={...DEF};try{localStorage.removeItem("belmontP")}catch(x){}for(const f of FIELDS)$("f-"+f[0]).value=P[f[0]];recompute()});
+
+recompute();
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches){intro=true;hour=0;render();let h=0;const t=setInterval(()=>{if(anim||hour!==h){clearInterval(t);intro=false;return}h+=1;hour=h;render();if(h>=17){clearInterval(t);intro=false;prev={};render()}},70)}
+}
+</script>
+</body>
+</html>
