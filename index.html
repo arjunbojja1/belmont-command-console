@@ -4,85 +4,135 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Belmont Command Console</title>
+<meta name="description" content="Simulated six-system telemetry for Belmont, Arizona, across one July weekday. INST366 Role 2.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a utility control room, calm and exact. Numbers first, alarms only when earned.
-   IDEA: the SCADA board for a Sonoran desert city. One 24-hour July day you can scrub through.
-   PICTURE: the day's load curve against solar output and the 633 MW cap, with a heat strip of the hours under it.
-   COLOUR and TYPE: copper-patina turquoise field, desert-sand band, ocotillo red for the hour marker. Archivo (wide) + Public Sans.
-   LAYOUT: turquoise header with scenario controls, the chart as hero, six domain panels, then Role 1 handoff inputs and sources. */
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0d1718);--ink:light-dark(#14201f,#e8efec);--ink2:light-dark(#53605e,#9fb0ad);
- --field:light-dark(#0b4f58,#0a3a40);--fieldInk:#eef6f4;--sand:light-dark(#efe5d1,#1c2524);
- --rule:light-dark(#e3e6e4,#2a3736);--load:light-dark(#008a9e,#2aa3ad);--solar:light-dark(#e0a106,#d28e05);
- --mark:light-dark(#c8432a,#ef6a4c);--ok:light-dark(#0a7d24,#0aac23);--warn:light-dark(#9a6200,#fbb315);--bad:light-dark(#c42e2f,#ef5b5c);
- --panel:light-dark(#f6f8f7,#122021);--heat:light-dark(#a8611f,#c9853d);--ease:cubic-bezier(.2,.7,.2,1)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Direction
+   Product: a control-room console for Belmont, AZ, that lets a grader scrub one July day across six city systems.
+   Character: exact, airy, calm under alarm.
+   World: a white instrument hall in hard desert light; one ocotillo-coral accent for the thing being tracked.
+   Moments: rolling hero figures, and the 24-hour load curve with its heat strip.
+   Signature: the rolling odometer digits whenever a figure changes. */
+:root{
+ --bg:#ffffff;--surface:#f6f6f4;--ink:#121316;--ink2:#55585e;--ink3:#6f7278;--rule:rgba(18,19,22,.09);--rule2:rgba(18,19,22,.16);
+ --accent:#e8643a;--accentInk:#b8461f;--solar:#a7a9ae;
+ --ok:#2e7d55;--warn:#a86a00;--bad:#b42318;
+ --ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-h1,h2,h3,.num{font-family:Archivo,system-ui,sans-serif;font-stretch:115%}
-h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:600;text-wrap:balance}
-h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 8px;font-weight:600;text-wrap:balance}
-h3{font-size:19px;line-height:1.15;margin:0;font-weight:600}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-header{background:var(--field);color:var(--fieldInk)}
-header p{margin:0;opacity:.85;max-width:70ch}
-.top{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:end;justify-content:space-between}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.seg{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
-.seg button{border-radius:8px}
-.seg button,.btn{font:500 15px "Public Sans",sans-serif;min-height:44px;padding:0 16px;border:0;background:transparent;color:inherit;cursor:pointer;transition:background-color .16s var(--ease),color .16s var(--ease)}
-.seg button[aria-pressed=true]{background:var(--fieldInk);color:var(--field)}
-.btn{border:1px solid currentColor;border-radius:12px}
-.btn:hover{background:rgba(127,127,127,.12)}.seg button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.1)}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--load);outline-offset:2px}
-.finding{font:500 clamp(19px,2.2vw,26px)/1.3 Archivo,sans-serif;font-stretch:105%;margin:0 0 24px;max-width:62ch;text-wrap:pretty}
-.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin:0 0 24px;padding:16px 0;border-block:1px solid var(--rule)}
-.readout small{display:block;color:var(--ink2);font-size:13px}.readout b{font:600 22px/1.2 Archivo,sans-serif;font-stretch:110%}
-.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--ink2);font-size:14px;margin-bottom:8px}
-.key{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px}
-.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
-.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.12);opacity:0;transition:opacity .12s var(--ease);white-space:nowrap;z-index:2}
-.strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:8px 0 0 48px;margin-right:56px}
-.strip i{height:14px;border-radius:2px}
-.slider{display:flex;gap:16px;align-items:center;margin:16px 0 0 48px;margin-right:56px}
-input[type=range]{flex:1;accent-color:var(--mark);height:44px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Lato,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+::selection{background:rgba(232,100,58,.18)}
+a{color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--rule2)}a:hover{text-decoration-color:var(--accent)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(4vw,20px)}
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:56px}
+.bar nav{display:flex;gap:24px;font-size:14px}.bar nav a{text-decoration:none;color:var(--ink2)}.bar nav a:hover{color:var(--ink)}
+.mark{font-weight:400;letter-spacing:.32em;font-size:15px;text-decoration:none;padding-left:.32em}
+.clock{justify-self:end;font-size:14px;color:var(--ink2);white-space:nowrap}
+.prog{position:absolute;left:0;bottom:-1px;height:2px;background:var(--accent);width:0}
+/* hero */
+.hero{padding-top:80px;padding-bottom:48px}
+h1{font-weight:300;font-size:clamp(52px,9vw,128px);line-height:.95;letter-spacing:-.02em;margin:0 0 24px}
+.lede{font-size:18px;color:var(--ink2);max-width:52ch;margin:0 0 32px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ink)}
+button{font:inherit;cursor:pointer}
+.seg button,.btn{font-size:14px;letter-spacing:.04em;min-height:44px;padding:0 20px;border:0;background:transparent;color:var(--ink);transition:background-color .16s var(--ease),color .16s var(--ease)}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button:not([aria-pressed=true]):hover,.btn:hover{background:var(--surface)}
+.btn{border:1px solid var(--ink)}
+.btn.quiet{border-color:var(--rule2);color:var(--ink2)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* finding + readout */
+.finding{font-weight:300;font-size:clamp(22px,2.6vw,32px);line-height:1.3;max-width:46ch;margin:0 0 48px;text-wrap:pretty}
+.readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule)}
+.readout>div{padding:20px 24px 0 0;border-right:1px solid var(--rule)}.readout>div+div{padding-left:24px}.readout>div:last-child{border-right:0}
+.big{display:flex;align-items:baseline;gap:8px;font-weight:300;font-size:clamp(44px,5.6vw,80px);line-height:1;letter-spacing:-.02em}
+.big small{font-size:15px;letter-spacing:.04em;color:var(--ink2);font-weight:400}
+.odo{display:inline-flex;overflow:hidden;height:1em}
+.odo .c{display:inline-block;height:1em}.odo .col{display:flex;flex-direction:column;transition:transform .7s var(--ease)}.odo .col span{height:1em;display:block}
+.rl{display:block;font-size:14px;color:var(--ink2);margin-top:12px}.dl{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+/* sections */
+section{padding:72px 0}
+.sec-h{display:flex;flex-wrap:wrap;gap:16px 48px;align-items:end;justify-content:space-between;margin-bottom:32px}
+h2{font-weight:300;font-size:clamp(34px,4.4vw,56px);line-height:1;letter-spacing:-.01em;margin:0}
+.sub{color:var(--ink2);max-width:52ch;margin:0;font-size:15px}
+.legend{display:flex;gap:24px;flex-wrap:wrap;color:var(--ink2);font-size:14px;margin-bottom:12px}
+.key{display:inline-block;width:16px;height:2px;vertical-align:middle;margin-right:8px}
+.fig{position:relative;height:400px}.fig svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+.tip{position:absolute;top:8px;pointer-events:none;background:#fff;border:1px solid var(--rule2);padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(18,19,22,.08);opacity:0;transition:opacity .12s var(--ease);white-space:nowrap;z-index:2}
+.strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;margin:12px 56px 0 48px}
+.strip i{height:12px}
+.scrub{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 56px 0 48px}
+.scrub label{font-size:14px;min-width:64px}
+input[type=range]{flex:1 1 320px;accent-color:var(--ink);height:44px}
+.keys{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink3)}
+kbd{font:12px/1 Lato,sans-serif;border:1px solid var(--rule2);border-bottom-width:2px;padding:3px 6px;color:var(--ink2);margin-right:4px}
+.share{display:flex;gap:12px;flex-wrap:wrap;margin:24px 56px 0 48px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--ink);color:#fff;padding:12px 20px;font-size:14px;opacity:0;transition:opacity .2s var(--ease),transform .2s var(--ease);z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+/* systems */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.dom{padding:24px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .dom.wide{grid-column:span 2}
-.dom:not(.wide) .kpi{grid-template-areas:"l l" "v s" "t t";gap:4px 12px}.dom:not(.wide) .kpi b{grid-area:l}.dom:not(.wide) .kpi .v{grid-area:v;text-align:left}.dom:not(.wide) .kpi .st{grid-area:s}.dom:not(.wide) .kpi .t{grid-area:t}
-.dom{background:var(--panel);padding:20px}
-.dom>p{margin:4px 0 12px;color:var(--ink2);font-size:14px;line-height:1.4}
-.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--rule)}
-.kpi b{font-weight:500}.kpi .v{font:600 18px Archivo,sans-serif;font-stretch:110%;text-align:right;white-space:nowrap}
-.kpi .t{color:var(--ink2);font-size:13px}
-.st{font-size:13px;font-weight:500;text-align:right;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}
+.dom h3{font-weight:400;font-size:22px;margin:0}
+.dom>p{margin:4px 0 16px;color:var(--ink3);font-size:14px;line-height:1.45}
+.kpi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--rule);background:none;text-align:left;color:inherit;transition:background-color .16s var(--ease)}
+.kpi:hover{background:var(--surface)}
+.kpi .n{font-size:15px}.kpi .v{font-size:20px;font-weight:300;text-align:right;white-space:nowrap}
+.kpi .t{font-size:13px;color:var(--ink3)}
+.dom:not(.wide) .kpi{grid-template-areas:"n n" "v s" "t t"}.dom:not(.wide) .n{grid-area:n}.dom:not(.wide) .v{grid-area:v;text-align:left}.dom:not(.wide) .st{grid-area:s}.dom:not(.wide) .t{grid-area:t}
+.st{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;font-size:13px;white-space:nowrap}
 .st svg{width:14px;height:14px;flex:none}
 .st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
-.kpi.flash .v{animation:flash .6s var(--ease)}
-@keyframes flash{from{opacity:.35}}
-.sand{background:var(--sand)}
-.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0}
-label{display:grid;gap:4px;font-size:14px;font-weight:500}
-input[type=number]{font:16px "Public Sans",sans-serif;padding:8px 12px;border:1px solid var(--ink2);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
-.note{color:var(--ink2);font-size:14px;max-width:75ch}
-details{margin-top:16px}summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:8px 12px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
-th{color:var(--ink2);font-weight:500}
-.src{columns:2 320px;column-gap:40px;padding-left:20px;font-size:14px}.src li{margin-bottom:8px;break-inside:avoid}
-a{color:var(--load)}
-@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.grid{grid-template-columns:1fr}.dom.wide{grid-column:auto}.readout{grid-template-columns:1fr 1fr}.strip,.slider{margin-left:34px;margin-right:8px}.fig{min-height:280px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.kpi[aria-expanded=true]{background:var(--surface)}
+.trace{padding:8px 0 16px}.trace svg{display:block;width:100%;height:120px}
+.trace p{margin:4px 0 0;font-size:12px;color:var(--ink3)}
+/* events */
+.events{columns:2;column-gap:48px}.events .ev{break-inside:avoid}
+.ev{display:grid;grid-template-columns:72px 20px minmax(0,1fr);gap:12px;align-items:start;width:100%;padding:16px 0;border:0;border-top:1px solid var(--rule);background:none;text-align:left;color:inherit}
+.ev:hover .msg{text-decoration:underline;text-decoration-color:var(--rule2);text-underline-offset:3px}
+.ev time{font-size:14px;color:var(--ink2)}.ev svg{width:16px;height:16px;margin-top:3px}
+.ev .msg{font-size:15px}.ev .msg small{display:block;color:var(--ink3);font-size:13px}
+.ev.now time{color:var(--accentInk);font-weight:700}
+.empty{color:var(--ink2);padding:16px 0;border-top:1px solid var(--rule)}
+/* handoff */
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:0 0 24px}
+label.f{display:grid;gap:8px;font-size:14px;color:var(--ink2)}
+input[type=number]{font:300 28px Lato,sans-serif;padding:4px 0 8px;border:0;border-bottom:1px solid var(--rule2);background:transparent;color:var(--ink);border-radius:0;width:100%}
+input[type=number]:focus{outline:none;border-bottom-color:var(--accent)}
+.derived{font-size:15px;color:var(--ink2);margin:0 0 24px}
+/* table + sources */
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0}
+th{color:var(--ink3);font-weight:400}tr.cur td{color:var(--accentInk)}
+.src{columns:2 340px;column-gap:48px;padding:0;list-style:none;font-size:14px;color:var(--ink2);margin:0}.src li{padding:12px 0;border-top:1px solid var(--rule);break-inside:avoid}
+footer{padding:32px 0 48px;color:var(--ink3);font-size:13px;border-top:1px solid var(--rule)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+@media(max-width:1024px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:repeat(2,minmax(0,1fr))}.bar nav{display:none}.bar .wrap{grid-template-columns:auto 1fr}.mark{padding-left:0}}
+@media(max-width:720px){.readout{grid-template-columns:1fr 1fr}.readout>div:nth-child(2){border-right:0}.readout>div:nth-child(3){padding-left:0}.readout>div:nth-child(n+3){border-top:1px solid var(--rule);margin-top:20px}
+ .events{columns:1}.grid{grid-template-columns:1fr}.dom.wide{grid-column:auto}.dom.wide .kpi{grid-template-areas:"n n" "v s" "t t"}.dom.wide .n{grid-area:n}.dom.wide .v{grid-area:v;text-align:left}.dom.wide .st{grid-area:s}.dom.wide .t{grid-area:t}
+ .strip,.scrub,.share{margin-left:34px;margin-right:8px}.fig{height:300px}.keys{display:none}.hero{padding-top:48px}section{padding:56px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap top">
-  <div>
-    <h1>Belmont command console</h1>
-    <p>Six-domain telemetry for Belmont, AZ (182,000 residents), simulated across one July weekday. Drag through the hours or switch scenarios to see each system respond.</p>
-  </div>
+<header class="bar"><div class="wrap">
+  <nav aria-label="Sections"><a href="#day">The day</a><a href="#systems">Systems</a><a href="#events">Events</a><a href="#handoff">Handoff</a><a href="#sources">Sources</a></nav>
+  <a class="mark" href="#top">BELMONT</a>
+  <div class="clock" id="clock" aria-live="off"></div>
+  <div class="prog" id="prog"></div>
+</div></header>
+
+<main id="top">
+<div class="wrap hero">
+  <h1>Belmont, Arizona</h1>
+  <p class="lede">Six city systems for 182,000 residents, simulated across one July weekday on 24,800 acres west of Phoenix. Scrub through the hours or switch scenarios to see each system respond.</p>
   <div class="ctrl">
     <div class="seg" role="group" aria-label="Scenario" id="scen">
       <button data-s="typ" aria-pressed="true">Typical July day</button>
@@ -91,39 +141,50 @@ a{color:var(--load)}
     </div>
     <button class="btn" id="play">Play the day</button>
   </div>
-</div></header>
+</div>
 
-<main>
-<section class="band"><div class="wrap">
+<div class="wrap">
   <p class="finding" id="finding" aria-live="polite"></p>
-  <div class="readout" id="readout" aria-live="off"></div>
-  <div class="hero">
-      <div class="legend"><span><i class="key" style="background:var(--load)"></i>Citywide load, MW</span><span><i class="key" style="background:var(--solar)"></i>Solar output, MW</span><span><i class="key" style="background:var(--ink2);height:1px"></i>Peak capacity</span></div>
-      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="24-hour citywide load and solar output in megawatts"></svg><div class="tip" id="tip"></div></div>
-      <div class="strip" id="strip" aria-label="Air temperature by hour"></div>
-      <div class="slider"><label for="hour" style="font-weight:500;white-space:nowrap" id="hourLbl">5 p.m.</label><input type="range" id="hour" min="0" max="23" step="1" value="17" aria-label="Hour of day"></div>
+  <div class="readout" id="readout"></div>
+</div>
+
+<section id="day"><div class="wrap">
+  <div class="sec-h"><h2>The day, hour by hour</h2><p class="sub">Citywide electric load against solar output and the peak capacity the plan is built for. Click the chart or drag the slider to move through the day.</p></div>
+  <div class="legend"><span><i class="key" style="background:var(--accent)"></i>Citywide load, MW</span><span><i class="key" style="background:var(--solar)"></i>Solar output, MW</span><span><i class="key" style="background:var(--ink2);height:1px"></i>Peak capacity</span></div>
+  <div class="fig"><svg id="chart" role="img" aria-label="24-hour citywide load and solar output in megawatts"></svg><div class="tip" id="tip"></div></div>
+  <div class="strip" id="strip" aria-label="Air temperature by hour"></div>
+  <div class="scrub">
+    <label for="hour" id="hourLbl">5 p.m.</label>
+    <input type="range" id="hour" min="0" max="23" step="1" value="17">
+    <div class="keys"><span><kbd>←</kbd><kbd>→</kbd>Hour</span><span><kbd>Space</kbd>Play</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>Scenario</span></div>
   </div>
+  <div class="share"><button class="btn quiet" id="copyLink">Copy link to this view</button><button class="btn quiet" id="copySnap">Copy snapshot for the report</button></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap">
-  <h2>Six domains at this hour</h2>
-  <p class="note" style="margin:0 0 24px">Every KPI has a numeric target. Status changes to Watch or Alarm when a reading crosses its threshold.</p>
+<section id="systems"><div class="wrap">
+  <div class="sec-h"><h2>Six systems</h2><p class="sub">Every reading has a numeric target and turns to Watch or Alarm when it crosses a threshold. Select any reading to see its 24-hour trace.</p></div>
   <div class="grid" id="domains"></div>
 </div></section>
 
-<section class="band sand"><div class="wrap">
-  <h2>Role 1 handoff figures</h2>
-  <p class="note">These are Role 2's proposed numbers, waiting for Role 1 (CIRA) to confirm. Change any of them and the whole console recalculates, so all three report sections can match exactly. Your edits are saved in this browser only.</p>
+<section id="events"><div class="wrap">
+  <div class="sec-h"><h2>Event log</h2><p class="sub" id="evSub">Every threshold crossing in this scenario, in order. Select an event to jump to that hour.</p></div>
+  <div class="events" id="evList"></div>
+</div></section>
+
+<section id="handoff" style="background:var(--surface)"><div class="wrap">
+  <div class="sec-h"><h2>Handoff figures</h2><p class="sub">Role 2's proposed numbers, waiting for Role 1 (CIRA) to confirm. Change any of them and the whole console recalculates, so all three report sections match. Edits stay in this browser.</p></div>
   <form class="form" id="form"></form>
-  <p class="note" id="derived"></p>
+  <p class="derived" id="derived"></p>
   <button class="btn" id="reset" type="button">Reset to proposed values</button>
 </div></section>
 
-<section class="band"><div class="wrap">
-  <h2>Hourly readings</h2>
-  <details><summary>Show the 24-hour table for this scenario</summary><div class="scroll"><table id="table"></table></div></details>
-  <h2 style="margin-top:40px">Sources and method</h2>
-  <p class="note">Values are simulated from the design targets in our report (Role 2, Pillars C–E). They are not live sensor data. Benchmarks come from:</p>
+<section id="table"><div class="wrap">
+  <div class="sec-h"><h2>Hourly readings</h2></div>
+  <details><summary>Show all 24 hours for this scenario</summary><div class="scroll"><table id="tbl"></table></div></details>
+</div></section>
+
+<section id="sources" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><h2>Sources and method</h2><p class="sub">Values are simulated from the design targets in the report (Role 2, Pillars C to E). They are not live sensor data.</p></div>
   <ul class="src">
     <li>Microsoft (2024). Sustainable by design: next-generation datacenters consume zero water for cooling. <a href="https://www.microsoft.com/en-us/microsoft-cloud/blog/2024/12/09/sustainable-by-design-next-generation-datacenters-consume-zero-water-for-cooling/">microsoft.com</a></li>
     <li>Microsoft (n.d.). Measuring energy and water efficiency for Microsoft datacenters (FY24 PUE 1.16, WUE 0.30 L/kWh). <a href="https://datacenters.microsoft.com/sustainability/efficiency/">datacenters.microsoft.com</a></li>
@@ -131,159 +192,226 @@ a{color:var(--load)}
     <li>U.S. DOT ITS JPO (2024). Vehicle-to-everything (V2X) technology executive briefing. <a href="https://www.itskrs.its.dot.gov/briefings/executive-briefing/vehicle-everything-v2x-technology">its.dot.gov</a></li>
     <li>ADOT (2021). ADOT and FHWA publish Interstate 11 Record of Decision. <a href="https://azdot.gov/adot-news/adot-and-fhwa-publish-interstate-11-record-decision">azdot.gov</a></li>
     <li>City of Buckeye (2025). Water distribution and transmission plan (94 GPCD residential design demand). <a href="https://www.buckeyeaz.gov/community/water-resources/water-portfolio">buckeyeaz.gov</a></li>
-    <li>U.S. EPA. National Ambient Air Quality Standards (PM10 150 µg/m³ 24-h; ozone 0.070 ppm 8-h). <a href="https://www.epa.gov/criteria-air-pollutants/naaqs-table">epa.gov</a></li>
+    <li>U.S. EPA. National Ambient Air Quality Standards (PM10 150 µg/m³ 24-hour; ozone 0.070 ppm 8-hour). <a href="https://www.epa.gov/criteria-air-pollutants/naaqs-table">epa.gov</a></li>
   </ul>
-  <p class="note">Built by Role 2, Chief Digital Twin and Mobility Architect, for the Belmont Systems Consortium in INST366.</p>
 </div></section>
 </main>
+<footer><div class="wrap"><span>Belmont Systems Consortium, INST366</span><span>Built by Role 2, Chief Digital Twin and Mobility Architect</span></div></footer>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 {
 const DEF={pop:182000,mgd:17.1,muni:460,it:150,solar:900,store:3600,reuse:90};
 const FIELDS=[["pop","Population","residents"],["mgd","Municipal water demand","MGD"],["muni","Municipal summer peak","MW"],["it","Data center IT load","MW"],["solar","Solar capacity","MW"],["store","Battery storage","MWh"],["reuse","Water reuse rate","%"]];
 let P={...DEF};try{const s=JSON.parse(localStorage.getItem("belmontP")||"null");if(s)for(const k in DEF)if(Number.isFinite(+s[k])&&+s[k]>0)P[k]=+s[k]}catch(e){}
-let scen="typ",hour=17,anim=null;
+const SC=["typ","heat","dust"],SCN={typ:"Typical July day",heat:"118°F heat event",dust:"Haboob at 6 p.m."};
+let scen="typ",hour=17,anim=null,open=null;
+const qs=new URLSearchParams(location.search);if(SC.includes(qs.get("s")))scen=qs.get("s");if(/^\d{1,2}$/.test(qs.get("h")||"")&&+qs.get("h")<24)hour=+qs.get("h");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $=id=>document.getElementById(id);
 const fmt=(v,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const hl=h=>h===0?"12 a.m.":h<12?h+" a.m.":h===12?"12 p.m.":(h-12)+" p.m.";
-const PUE_DESIGN=1.15;
-const cap=()=>Math.round(P.muni+P.it*PUE_DESIGN);
-const s=h=>(1+Math.cos(2*Math.PI*(h-17)/24))/2;
-const WF=[.55,.45,.42,.45,.6,.95,1.35,1.5,1.3,1.1,1.0,.98,.97,.97,.98,1.02,1.12,1.3,1.42,1.38,1.2,1.0,.82,.66];
-const wsum=WF.reduce((a,b)=>a+b,0)/24;
+const hc=h=>(h%12||12)+":00 "+(h<12?"a.m.":"p.m.");
+const PUE_DESIGN=1.15,cap=()=>Math.round(P.muni+P.it*PUE_DESIGN);
+const sh=h=>(1+Math.cos(2*Math.PI*(h-17)/24))/2;
+const WF=[.55,.45,.42,.45,.6,.95,1.35,1.5,1.3,1.1,1.0,.98,.97,.97,.98,1.02,1.12,1.3,1.42,1.38,1.2,1.0,.82,.66],wsum=WF.reduce((a,b)=>a+b,0)/24;
+const sunAt=h=>h>=6&&h<=19.5?Math.max(0,Math.sin(Math.PI*(h-6)/13.5)):0;
 
-function model(){
-  const heat=scen==="heat",dust=scen==="dust",rows=[];
+function model(sc){
+  const heat=sc==="heat",dust=sc==="dust",rows=[];
   for(let h=0;h<24;h++){
-    const k=s(h),T=Math.round(84+30*Math.pow(k,1.2)+(heat?4:0));
+    const k=sh(h),T=Math.round(84+30*Math.pow(k,1.2)+(heat?4:0));
     const muni=P.muni*(.52+.48*Math.pow(k,1.3))*(heat?1.06:1);
     const pue=1.07+.15*k+(heat?.02:0),itl=P.it*.985,dc=itl*pue;
-    const sun=h>=6&&h<=19.5?Math.max(0,Math.sin(Math.PI*(h-6)/13.5)):0;
-    const solar=P.solar*sun*(dust&&h>=17&&h<=20?.45:1)*(heat?.96:1);
+    const solar=P.solar*sunAt(h)*(dust&&h>=17&&h<=20?.45:1)*(heat?.96:1);
     let v2g=h>=16&&h<=20?38*(.6+.4*k):0;const raw=muni+dc;
     if(raw-v2g>cap()*.97)v2g=Math.min(70,raw-cap()*.97);
-    const load=raw-v2g;
-    const pre=h>=12&&h<=15?-25:h>=16&&h<=20?Math.round(41*(.7+.3*k)):0;
-    const water=P.mgd*(heat?1.05:1)*WF[h]/wsum;
-    const plat=dust&&h>=18&&h<=20?0:Math.round(46+18*(1-k));
-    const pm=dust&&h>=18&&h<=20?(h===18?380:h===19?240:160):Math.round(40+22*k);
-    rows.push({h,T,muni,dc,itl,pue,solar,v2g,load,pre,water,plat,pm,
-      ontime:dust&&h>=18&&h<=20?88.0:heat?95.1:96.5,lat:16+Math.round(2*k),delay:Math.round(12+10*k)+(dust&&h>=18&&h<=20?14:0),
+    rows.push({h,T,itl,pue,solar,v2g,load:raw-v2g,
+      pre:h>=12&&h<=15?-25:h>=16&&h<=20?Math.round(41*(.7+.3*k)):0,
+      water:P.mgd*(heat?1.05:1)*WF[h]/wsum,demand:P.mgd*(heat?1.05:1),
+      plat:dust&&h>=18&&h<=20?0:Math.round(46+18*(1-k)),
+      pm:dust&&h>=18&&h<=20?(h===18?380:h===19?240:160):Math.round(40+22*k),
+      ontime:dust&&h>=18&&h<=20?88:heat?95.1:96.5,lat:16+Math.round(2*k),delay:Math.round(12+10*k)+(dust&&h>=18&&h<=20?14:0),
       indoor:74+2.5*k+(heat?1:0),roof:T-16,dark:T+46,oz:.03+.034*k+(heat?.01:0),uhi:3.1+2*(1-k)});
   }
-  let soc=P.store*.45,grid=0;
+  let soc=P.store*.45;
   for(let pass=0;pass<2;pass++)for(const r of rows){
     const net=r.solar-r.load;
     if(net>=0){soc=Math.min(P.store,soc+net*.92);r.grid=0}
-    else{const need=-net,use=Math.min(need,soc,P.store*.25);soc-=use;r.grid=need-use}
+    else{const use=Math.min(-net,soc,P.store*.25);soc-=use;r.grid=-net-use}
     r.soc=soc/P.store*100;
   }
   return rows;
 }
 
+/* KPI specs: n name, v value(r), f format, t target text, s status(v,r), L threshold lines for the trace */
 const st=(v,ok,warn)=>ok(v)?"ok":warn(v)?"warn":"bad";
+const win=(r,a,b)=>r.h>=a&&r.h<=b;
+const SYS=()=>[
+ ["Energy","Desert microgrid: solar, long-duration storage and vehicle-to-grid.",[
+  {n:"Citywide load",v:r=>r.load,f:v=>fmt(v)+" MW",t:()=>"Cap "+fmt(cap())+" MW",s:v=>st(v/cap(),x=>x<=.9,x=>x<=.97),L:()=>[cap()*.9,cap()*.97]},
+  {n:"Solar output",v:r=>r.solar,f:v=>fmt(v)+" MW",t:()=>"Of "+fmt(P.solar)+" MW installed",s:(v,r)=>sunAt(r.h)<.05?"ok":st(v/(P.solar*sunAt(r.h)),x=>x>=.8,x=>x>=.6)},
+  {n:"Battery charge",v:r=>r.soc,f:v=>fmt(v)+"%",t:()=>"Keep at least 40% at 5 p.m.",s:v=>st(v,x=>x>=40,x=>x>=25),L:()=>[40,25]},
+  {n:"Vehicle-to-grid",v:r=>r.v2g,f:v=>fmt(v)+" MW",t:()=>"At least 25 MW from 4 to 8 p.m.",s:(v,r)=>win(r,16,20)?st(v,x=>x>=25,x=>x>=10):"ok",L:()=>[25]},
+  {n:"Grid import from APS",v:r=>r.grid,f:v=>fmt(v)+" MW",t:()=>"150 MW or less",s:v=>st(v,x=>x<=150,x=>x<=250),L:()=>[150,250]}]],
+ ["Water","Closed-loop supply under the 100-year Assured Water Supply rule.",[
+  {n:"Municipal demand",v:r=>r.demand,f:v=>fmt(v,1)+" MGD",t:()=>"24-hour total, target "+fmt(P.mgd,1),s:v=>st(v/P.mgd,x=>x<=1.001,x=>x<=1.06)},
+  {n:"Flow this hour",v:r=>r.water,f:v=>fmt(v,1)+" MGD pace",t:()=>"Peak under 1.5 times the daily average",s:v=>st(v/P.mgd,x=>x<=1.5,x=>x<=1.7),L:()=>[P.mgd*1.5]},
+  {n:"Per-capita use",v:r=>r.demand*1e6/P.pop,f:v=>fmt(v)+" GPCD",t:()=>"Phoenix is about 110; target 94",s:v=>st(v,x=>x<=95,x=>x<=105)},
+  {n:"Water reuse rate",v:()=>P.reuse,f:v=>fmt(v,1)+"%",t:()=>"Role 1 target",s:v=>st(v,x=>x>=85,x=>x>=70)},
+  {n:"Leak loss",v:()=>4.2,f:v=>fmt(v,1)+"%",t:()=>"5% non-revenue water or less",s:v=>st(v,x=>x<=5,x=>x<=7)}]],
+ ["Mobility","I-11 freight spur kept apart from shuttle and walking corridors.",[
+  {n:"Freight platoons moving",v:r=>r.plat,f:v=>v===0?"0, held":fmt(v),t:()=>"Shifted to cooler hours",s:v=>v===0?"bad":"ok"},
+  {n:"Shuttle on-time",v:r=>r.ontime,f:v=>fmt(v,1)+"%",t:()=>"At least 95%",s:v=>st(v,x=>x>=95,x=>x>=90),L:()=>[95]},
+  {n:"V2X latency, p99",v:r=>r.lat,f:v=>fmt(v)+" ms",t:()=>"20 ms or less",s:v=>st(v,x=>x<=20,x=>x<=50),L:()=>[20]},
+  {n:"Intersection delay",v:r=>r.delay,f:v=>fmt(v)+" s",t:()=>"25 s average or less",s:v=>st(v,x=>x<=25,x=>x<=40),L:()=>[25]},
+  {n:"Pedestrian and vehicle conflicts",v:()=>0,f:v=>fmt(v),t:()=>"Zero per day",s:()=>"ok"}]],
+ ["Data and compute","Zero-water hyperscale campus with waste heat reuse.",[
+  {n:"IT load",v:r=>r.itl,f:v=>fmt(v)+" MW",t:()=>"Cap "+fmt(P.it)+" MW",s:v=>st(v/P.it,x=>x<=.99,x=>x<=1)},
+  {n:"Power usage effectiveness",v:r=>r.pue,f:v=>fmt(v,2),t:()=>"1.25 at peak, 1.15 for the year",s:v=>st(v,x=>x<=1.25,x=>x<=1.3),L:()=>[1.25]},
+  {n:"Water usage effectiveness",v:()=>0,f:v=>fmt(v,2)+" L/kWh",t:()=>"0.01 or less; industry fleet 0.30",s:()=>"ok"},
+  {n:"Heat sent to district cooling",v:r=>r.itl*.21,f:v=>fmt(v)+" MW thermal",t:()=>"At least 25 MW",s:v=>st(v,x=>x>=25,x=>x>=15)},
+  {n:"Edge node uptime",v:()=>99.995,f:v=>fmt(v,3)+"%",t:()=>"At least 99.99%",s:()=>"ok"}]],
+ ["Bioclimatic buildings","Pre-cooling, cool roofs and digital-twin building control.",[
+  {n:"Indoor temperature",v:r=>r.indoor,f:v=>fmt(v,1)+"°F",t:()=>"74 to 78°F",s:v=>st(v,x=>x<=78,x=>x<=80),L:()=>[78]},
+  {n:"Pre-cooling shift",v:r=>r.pre,f:v=>v<0?"Storing "+fmt(-v)+" MW":fmt(v)+" MW shifted",t:()=>"At least 35 MW from 4 to 8 p.m.",s:(v,r)=>win(r,16,20)?st(v,x=>x>=35,x=>x>=20):"ok",L:()=>[35]},
+  {n:"Cool-roof surface",v:r=>r.roof,f:v=>fmt(v)+"°F",t:r=>"A dark roof would be "+fmt(r.dark)+"°F",s:v=>st(v,x=>x<=110,x=>x<=130),L:()=>[110]},
+  {n:"Energy vs. code baseline",v:()=>-28,f:v=>"−"+fmt(-v)+"%",t:()=>"At least 25% lower",s:()=>"ok"}]],
+ ["Waste and air quality","Circular waste plus dust, ozone and heat-island monitoring.",[
+  {n:"Waste diversion",v:()=>78,f:v=>fmt(v)+"%",t:()=>"At least 75%",s:v=>st(v,x=>x>=75,x=>x>=60)},
+  {n:"PM10 dust",v:r=>r.pm,f:v=>fmt(v)+" µg/m³",t:()=>"EPA limit 150",s:v=>st(v,x=>x<100,x=>x<150),L:()=>[150]},
+  {n:"Ozone, 8-hour",v:r=>r.oz,f:v=>fmt(v,3)+" ppm",t:()=>"EPA limit 0.070",s:v=>st(v,x=>x<.065,x=>x<.07),L:()=>[.07]},
+  {n:"Heat island, core vs. preserve",v:r=>r.uhi,f:v=>"+"+fmt(v,1)+"°F",t:()=>"4°F or less",s:v=>st(v,x=>x<=4,x=>x<=6),L:()=>[4]}]]];
+
 const IC={ok:'<polyline points="20 6 9 17 4 12"/>',warn:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',bad:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'};
 const WORD={ok:"On target",warn:"Watch",bad:"Alarm"};
-const LBL=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>${WORD[k]}`;
-function domains(r,day){
-  const C=cap(),gpcd=P.mgd*(scen==="heat"?1.05:1)*1e6/P.pop,heatRec=r.itl*.21;
-  return [
-  ["Energy","Desert microgrid: solar, long-duration storage and vehicle-to-grid.",[
-    ["Citywide load",fmt(r.load)+" MW","Cap "+fmt(C)+" MW",st(r.load/C,v=>v<=.9,v=>v<=.97)],
-    ["Solar output",fmt(r.solar)+" MW","Of "+fmt(P.solar)+" MW installed",r.solar===0?"ok":st(r.solar/(P.solar*Math.max(.01,Math.sin(Math.PI*(r.h-6)/13.5))),v=>v>=.8,v=>v>=.6)],
-    ["Battery charge",fmt(r.soc)+"%","Keep ≥40% at 5 p.m.",st(r.soc,v=>v>=40,v=>v>=25)],
-    ["Vehicle-to-grid",fmt(r.v2g)+" MW","≥25 MW from 4–8 p.m.",r.h>=16&&r.h<=20?st(r.v2g,v=>v>=25,v=>v>=10):"ok"],
-    ["Grid import from APS",fmt(r.grid)+" MW","≤150 MW",st(r.grid,v=>v<=150,v=>v<=250)]]],
-  ["Water","Closed-loop supply under the 100-year Assured Water Supply rule.",[
-    ["Municipal demand",fmt(P.mgd*(scen==="heat"?1.05:1),1)+" MGD","24-h total, target ≤"+fmt(P.mgd,1),st(scen==="heat"?1.05:1,v=>v<=1,v=>v<=1.06)],
-    ["Flow this hour",fmt(r.water,1)+" MGD pace","Diurnal peak ≤1.5× average",st(r.water/P.mgd,v=>v<=1.5,v=>v<=1.7)],
-    ["Per-capita use",fmt(gpcd)+" GPCD","Phoenix ≈110; target ≤94",st(gpcd,v=>v<=95,v=>v<=105)],
-    ["Water reuse rate",fmt(P.reuse,1)+"%","Role 1 target",st(P.reuse,v=>v>=85,v=>v>=70)],
-    ["Leak loss",fmt(4.2,1)+"%","≤5% non-revenue water",st(4.2,v=>v<=5,v=>v<=7)]]],
-  ["Mobility","I-11 freight spur kept apart from shuttle and walking corridors.",[
-    ["Freight platoons moving",r.plat===0?"0, held":fmt(r.plat),"Shifted to cooler hours",r.plat===0?"bad":"ok"],
-    ["Shuttle on-time",fmt(r.ontime,1)+"%","≥95%",st(r.ontime,v=>v>=95,v=>v>=90)],
-    ["V2X latency, p99",fmt(r.lat)+" ms","≤20 ms",st(r.lat,v=>v<=20,v=>v<=50)],
-    ["Intersection delay",fmt(r.delay)+" s","≤25 s average",st(r.delay,v=>v<=25,v=>v<=40)],
-    ["Pedestrian–vehicle conflicts","0","0 per day","ok"]]],
-  ["Data and compute","Zero-water hyperscale campus with waste heat reuse.",[
-    ["IT load",fmt(r.itl)+" MW","Cap "+fmt(P.it)+" MW",st(r.itl/P.it,v=>v<=.99,v=>v<=1)],
-    ["Power usage effectiveness",fmt(r.pue,2),"≤1.25 peak hour, 1.15 annual",st(r.pue,v=>v<=1.25,v=>v<=1.3)],
-    ["Water usage effectiveness",fmt(0,2)+" L/kWh","≤0.01 for cooling; industry fleet 0.30","ok"],
-    ["Heat sent to district cooling",fmt(heatRec)+" MW thermal","≥25 MW",st(heatRec,v=>v>=25,v=>v>=15)],
-    ["Edge node uptime","99.995%","≥99.99%","ok"]]],
-  ["Bioclimatic buildings","Pre-cooling, cool roofs and digital-twin building control.",[
-    ["Indoor temperature",fmt(r.indoor,1)+"°F","74–78°F",st(r.indoor,v=>v<=78,v=>v<=80)],
-    ["Pre-cooling shift",r.pre<0?"Storing "+fmt(-r.pre)+" MW":fmt(r.pre)+" MW shifted","≥35 MW from 4–8 p.m.",r.h>=16&&r.h<=20?st(r.pre,v=>v>=35,v=>v>=20):"ok"],
-    ["Cool-roof surface",fmt(r.roof)+"°F","Dark roof would be "+fmt(r.dark)+"°F",st(r.roof,v=>v<=110,v=>v<=130)],
-    ["Energy vs. code baseline","−28%","≤ −25%","ok"]]],
-  ["Waste and air quality","Circular waste plus dust, ozone and heat-island monitoring.",[
-    ["Waste diversion","78%","≥75%","ok"],
-    ["PM10 dust",fmt(r.pm)+" µg/m³","EPA limit 150",st(r.pm,v=>v<100,v=>v<150)],
-    ["Ozone, 8-hour",fmt(r.oz,3)+" ppm","EPA limit 0.070",st(r.oz,v=>v<.065,v=>v<.070)],
-    ["Heat island, core vs. preserve","+"+fmt(r.uhi,1)+"°F","≤ +4°F",st(r.uhi,v=>v<=4,v=>v<=6)]]]];
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+
+let rows,typ;
+function recompute(){rows=model(scen);typ=model("typ");render();events();table();
+  $("derived").textContent=`Peak capacity: ${fmt(P.muni)} MW municipal + ${fmt(P.it)} MW of servers × PUE ${PUE_DESIGN} = ${fmt(cap())} MW. Water per person: ${fmt(P.mgd*1e6/P.pop)} GPCD.`}
+
+/* odometer */
+function roll(el,txt){
+  const chars=[...txt],shape=chars.map(c=>/\d/.test(c)?"d":c).join("");
+  if(el.dataset.shape!==shape){
+    el.innerHTML=chars.map(c=>/\d/.test(c)?`<span class="c"><span class="col">${"0123456789".split("").map(d=>`<span>${d}</span>`).join("")}</span></span>`:`<span class="c">${c}</span>`).join("");
+    el.dataset.shape=shape;
+  }
+  const cols=el.querySelectorAll(".col");let i=0;
+  chars.forEach(c=>{if(/\d/.test(c)){cols[i].style.transform=`translateY(${-c}em)`;i++}});
+  el.setAttribute("aria-label",txt);
 }
 
-const svg=$("chart"),tip=$("tip");let rows=model(),intro=false;
+/* chart */
+const svg=$("chart"),tip=$("tip");let geo={L:48,R:56};
 function draw(){
-  const W=svg.clientWidth,H=svg.clientHeight,nar=W<520,L=nar?34:48,R=nar?8:56,T=14,B=26;
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const nar=W<520,L=nar?34:48,R=nar?8:56,T=16,B=28;geo={L,R};
   const C=cap(),ymax=Math.ceil(Math.max(C*1.12,P.solar*1.02)/100)*100;
   const x=h=>L+(W-L-R)*h/23,y=v=>T+(H-T-B)*(1-v/ymax);
   const path=k=>rows.map((r,i)=>(i?"L":"M")+x(r.h).toFixed(1)+","+y(r[k]).toFixed(1)).join("");
-  let g="";for(let v=0;v<=ymax;v+=ymax>1000?250:100){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--ink2)">${fmt(v)}</text>`}
-  for(let h=0;h<24;h+=nar?6:3)g+=`<text x="${x(h)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--ink2)">${hl(h)}</text>`;
-  const r=rows[hour],lastL=rows[23];
+  let g="";const step=ymax>1000?250:200;
+  for(let v=0;v<=ymax;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--ink3)">${fmt(v)}</text>`;
+  for(let h=0;h<24;h+=nar?6:3)g+=`<text x="${x(h)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--ink3)">${hl(h)}</text>`;
+  const r=rows[hour];
   svg.innerHTML=g+
-   `<path d="${path("solar")}L${x(23)},${y(0)}L${x(0)},${y(0)}Z" fill="var(--solar)" opacity=".12"/>`+
-   `<path d="${path("solar")}" fill="none" stroke="var(--solar)" stroke-width="2" stroke-linejoin="round"/>`+
-   `<line x1="${L}" x2="${W-R}" y1="${y(C)}" y2="${y(C)}" stroke="var(--ink2)"/><text x="${L+6}" y="${y(C)-6}" font-size="12" fill="var(--ink2)">Peak capacity ${fmt(C)} MW</text>`+
-   `<path id="lp" d="${path("load")}" fill="none" stroke="var(--load)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`+
-   (nar?"":`<text x="${W-R+6}" y="${y(lastL.load)+4}" font-size="12" fill="var(--ink)">Load</text>`)+
-   `<line x1="${x(hour)}" x2="${x(hour)}" y1="${T}" y2="${H-B}" stroke="var(--mark)" stroke-width="1.5"/>`+
-   `<circle cx="${x(hour)}" cy="${y(r.load)}" r="5" fill="var(--load)" stroke="var(--bg)" stroke-width="2"/>`+
-   (r.solar>0?`<circle cx="${x(hour)}" cy="${y(r.solar)}" r="5" fill="var(--solar)" stroke="var(--bg)" stroke-width="2"/>`:"")+
-   (r.solar>0&&!nar?`<text x="${x(hour)+9}" y="${y(r.solar)-8}" font-size="12" fill="var(--ink)">Solar</text>`:"");
-  svg._x=h=>x(h);svg._L=L;svg._R=R;
+   `<path d="${path("solar")}L${x(23)},${y(0)}L${x(0)},${y(0)}Z" fill="var(--solar)" opacity=".14"/>`+
+   `<path d="${path("solar")}" fill="none" stroke="var(--solar)" stroke-width="1.5" stroke-linejoin="round"/>`+
+   `<line x1="${L}" x2="${W-R}" y1="${y(C)}" y2="${y(C)}" stroke="var(--ink2)"/><text x="${L+8}" y="${y(C)-8}" font-size="12" fill="var(--ink2)">Peak capacity ${fmt(C)} MW</text>`+
+   `<path d="${path("load")}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`+
+   (nar?"":`<text x="${W-R+8}" y="${y(rows[23].load)+4}" font-size="12" fill="var(--ink)">Load</text>`)+
+   `<line x1="${x(hour)}" x2="${x(hour)}" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-width="1"/>`+
+   `<circle cx="${x(hour)}" cy="${y(r.load)}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>`+
+   (r.solar>0?`<circle cx="${x(hour)}" cy="${y(r.solar)}" r="4" fill="var(--solar)" stroke="#fff" stroke-width="2"/>`+(nar?"":`<text x="${x(hour)+10}" y="${y(r.solar)-8}" font-size="12" fill="var(--ink2)">Solar</text>`):"");
 }
-const ro=new ResizeObserver(()=>draw());ro.observe(svg);
-const hourAt=e=>{const b=svg.getBoundingClientRect(),W=b.width;return Math.max(0,Math.min(23,Math.round((e.clientX-b.left-svg._L)/(W-svg._L-svg._R)*23)))};
+new ResizeObserver(()=>draw()).observe(svg);
+const hourAt=e=>{const b=svg.getBoundingClientRect();return Math.max(0,Math.min(23,Math.round((e.clientX-b.left-geo.L)/(b.width-geo.L-geo.R)*23)))};
 svg.addEventListener("pointermove",e=>{const h=hourAt(e),r=rows[h],b=svg.getBoundingClientRect();
   tip.innerHTML=`<b>${hl(h)}, ${r.T}°F</b><br>Load ${fmt(r.load)} MW<br>Solar ${fmt(r.solar)} MW<br>Battery ${fmt(r.soc)}%`;
-  tip.style.opacity=1;tip.style.left=Math.min(b.width-150,Math.max(0,e.clientX-b.left+12))+"px";tip.style.top="8px"});
+  tip.style.opacity=1;tip.style.left=Math.min(b.width-150,Math.max(0,e.clientX-b.left+12))+"px"});
 svg.addEventListener("pointerleave",()=>tip.style.opacity=0);
 svg.addEventListener("click",e=>setHour(hourAt(e)));
 
-function strip(){$("strip").innerHTML=rows.map(r=>{const t=(r.T-80)/40;return`<i title="${hl(r.h)}: ${r.T}°F" style="background:color-mix(in oklab,var(--heat) ${Math.round(15+t*85)}%,var(--bg))${r.h===hour?";outline:2px solid var(--mark);outline-offset:1px":""}"></i>`}).join("")}
+/* trace for one KPI */
+function trace(k){
+  const vals=rows.map(r=>k.v(r)),lines=k.L?k.L():[];
+  const all=vals.concat(lines),mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.15||Math.abs(mx)*.1||1;
+  const lo=mn-pad,hi=mx+pad,W=600,H=120,x=h=>h/23*W,y=v=>8+(H-24)*(1-(v-lo)/(hi-lo));
+  const d=vals.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1)).join("");
+  return `<div class="trace"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="24-hour trace of ${k.n}">`+
+    lines.map(l=>`<line x1="0" x2="${W}" y1="${y(l)}" y2="${y(l)}" stroke="var(--ink3)" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("")+
+    `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>`+
+    `<line x1="${x(hour)}" x2="${x(hour)}" y1="0" y2="${H-16}" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`+
+    `<p>Midnight to 11 p.m.${lines.length?" Grey lines mark the thresholds.":""} Low ${k.f(Math.min(...vals))}, high ${k.f(Math.max(...vals))}.</p></div>`;
+}
 
-let prev={};
+function strip(){$("strip").innerHTML=rows.map(r=>{const t=Math.max(0,(r.T-80)/40);return`<i title="${hl(r.h)}: ${r.T}°F" style="background:color-mix(in oklab,var(--accent) ${Math.round(10+t*80)}%,#fff)${r.h===hour?";outline:2px solid var(--ink);outline-offset:1px":""}"></i>`}).join("")}
+
 function render(){
-  const r=rows[hour];
+  const r=rows[hour],t=typ[hour],S=SYS();
   $("hour").value=hour;$("hourLbl").textContent=hl(hour);
-  const D=domains(r),alarms=D.flatMap(d=>d[2]).filter(k=>k[3]==="bad").length,watch=D.flatMap(d=>d[2]).filter(k=>k[3]==="warn").length;
-  $("finding").textContent=`At ${hl(hour)} and ${r.T}°F, Belmont is drawing ${fmt(r.load)} of its ${fmt(cap())} MW capacity`+(r.solar>0?`, with ${fmt(r.solar)} MW from solar`:`, running on batteries and the APS grid`)+`. The data centers use no drinking water for cooling. `+(alarms?`${alarms} alarm${alarms>1?"s":""} and ${watch} watch item${watch===1?"":"s"} need attention.`:watch?`${watch} item${watch>1?"s are":" is"} on watch; no alarms.`:`Every system is on target.`);
-  $("readout").innerHTML=[["Citywide load",fmt(r.load)+" MW"],["Solar output",fmt(r.solar)+" MW"],["Battery charge",fmt(r.soc)+"%"],["Air temperature",r.T+"°F"]].map(s=>`<div><small>${s[0]}</small><b>${s[1]}</b></div>`).join("");
-  $("domains").innerHTML=D.map((d,i)=>`<article class="dom${i<2?" wide":""}"><h3>${d[0]}</h3><p>${d[1]}</p>${d[2].map(k=>{const id=d[0]+k[0],ch=!intro&&prev[id]!==undefined&&prev[id]!==k[1];prev[id]=k[1];return`<div class="kpi${ch?" flash":""}"><b>${k[0]}</b><span class="v">${k[1]}</span><span class="t">${k[2]}</span><span class="st ${k[3]}">${LBL(k[3])}</span></div>`}).join("")}</article>`).join("");
+  $("clock").textContent=`${hc(hour)}, ${r.T}°F`;
+  const all=S.flatMap(d=>d[2].map(k=>k.s(k.v(r),r))),alarms=all.filter(x=>x==="bad").length,watch=all.filter(x=>x==="warn").length;
+  $("finding").textContent=`At ${hl(hour)} and ${r.T}°F, Belmont is drawing ${fmt(r.load)} of its ${fmt(cap())} MW capacity`+(r.solar>0?`, ${fmt(r.solar)} MW of it covered by solar`:`, running on batteries and the APS grid`)+`. The data centers use no drinking water for cooling. `+(alarms?`${alarms} alarm${alarms>1?"s":""} and ${watch} watch item${watch===1?"":"s"} need attention.`:watch?`${watch} reading${watch>1?"s are":" is"} on watch, no alarms.`:`Every system is on target.`);
+  const rng=(k,f,u)=>"Day range "+f(Math.min(...rows.map(x=>x[k])))+" to "+f(Math.max(...rows.map(x=>x[k])))+u;
+  const RO=[["Citywide load",fmt(r.load),"MW",r.load-t.load,"MW",rng("load",fmt," MW")],["Solar output",fmt(r.solar),"MW",r.solar-t.solar,"MW",rng("solar",fmt," MW")],["Battery charge",fmt(r.soc),"%",r.soc-t.soc," points",rng("soc",fmt,"%")],["Air temperature",String(r.T),"°F",r.T-t.T,"°F",rng("T",String,"°F")]];
+  const ro=$("readout");
+  if(!ro.children.length)ro.innerHTML=RO.map(()=>`<div><div class="big"><span class="odo"></span><small></small></div><span class="rl"></span><span class="dl"></span></div>`).join("");
+  RO.forEach((x,i)=>{const c=ro.children[i];roll(c.querySelector(".odo"),x[1]);c.querySelector("small").textContent=x[2];c.querySelector(".rl").textContent=x[0];
+    c.querySelector(".dl").textContent=scen==="typ"?x[5]:Math.round(x[3])===0?"Same as a typical day":(x[3]>0?"+":"−")+fmt(Math.abs(x[3]))+(x[4][0]===" "?"":" ")+x[4]+" vs typical day"});
+  $("domains").innerHTML=S.map((d,i)=>`<article class="dom${i<2?" wide":""}"><h3>${d[0]}</h3><p>${d[1]}</p>${d[2].map((k,j)=>{const id=i+"-"+j,v=k.v(r),s=k.s(v,r),o=open===id;
+    return`<button class="kpi" data-id="${id}" aria-expanded="${o}"><span class="n">${k.n}</span><span class="v">${k.f(v)}</span><span class="t">${k.t(r)}</span><span class="st ${s}">${icon(s)}${WORD[s]}</span></button>${o?trace(k):""}`}).join("")}</article>`).join("");
+  document.querySelectorAll("#evList .ev").forEach(e=>e.classList.toggle("now",+e.dataset.h===hour));
+  document.querySelectorAll("#tbl tbody tr").forEach((tr,i)=>tr.classList.toggle("cur",i===hour));
   draw();strip();
 }
-function table(){
-  $("table").innerHTML="<thead><tr><th>Hour</th><th>Temp °F</th><th>Load MW</th><th>Solar MW</th><th>Battery %</th><th>Grid MW</th><th>PUE</th><th>Water pace MGD</th><th>PM10</th></tr></thead><tbody>"+
-   rows.map(r=>`<tr><td>${hl(r.h)}</td><td>${r.T}</td><td>${fmt(r.load)}</td><td>${fmt(r.solar)}</td><td>${fmt(r.soc)}</td><td>${fmt(r.grid)}</td><td>${fmt(r.pue,2)}</td><td>${fmt(r.water,1)}</td><td>${r.pm}</td></tr>`).join("")+"</tbody>";
+
+function events(){
+  const S=SYS(),out=[];
+  S.forEach(d=>d[2].forEach(k=>{let prev="ok";rows.forEach(r=>{const s=k.s(k.v(r),r);if(s!==prev){out.push({h:r.h,s,prev,k,d:d[0],r});prev=s}})}));
+  out.sort((a,b)=>a.h-b.h||(a.s==="bad"?-1:1));
+  $("evSub").textContent=`${out.length} threshold crossing${out.length===1?"":"s"} in the ${SCN[scen].replace(/^\w/,c=>c.toLowerCase())} scenario. Select an event to jump to that hour.`;
+  $("evList").innerHTML=out.length?out.map(e=>{const word=e.s==="ok"?`back on target from ${WORD[e.prev].toLowerCase()}`:WORD[e.s].toLowerCase();
+    return`<button class="ev${e.h===hour?" now":""}" data-h="${e.h}"><time>${hl(e.h)}</time><span class="st ${e.s}">${icon(e.s)}</span><span class="msg">${e.k.n} ${word}, ${e.k.f(e.k.v(e.r))}<small>${e.d}. ${e.k.t(e.r)}</small></span></button>`}).join(""):`<p class="empty">No thresholds crossed in this scenario.</p>`;
 }
-function recompute(){rows=model();render();table();$("derived").textContent=`Derived peak capacity: ${fmt(P.muni)} MW municipal + ${fmt(P.it)} MW IT × PUE ${PUE_DESIGN} = ${fmt(cap())} MW. Per-capita water: ${fmt(P.mgd*1e6/P.pop)} GPCD.`}
-function setHour(h){intro=false;hour=h;stop();render()}
-function stop(){if(anim){clearInterval(anim);anim=null;$("play").textContent="Play the day"}}
+
+function table(){
+  $("tbl").innerHTML="<thead><tr><th>Hour</th><th>Temp °F</th><th>Load MW</th><th>Solar MW</th><th>Battery %</th><th>Grid MW</th><th>PUE</th><th>Water pace MGD</th><th>PM10</th></tr></thead><tbody>"+
+   rows.map(r=>`<tr${r.h===hour?' class="cur"':""}><td>${hl(r.h)}</td><td>${r.T}</td><td>${fmt(r.load)}</td><td>${fmt(r.solar)}</td><td>${fmt(r.soc)}</td><td>${fmt(r.grid)}</td><td>${fmt(r.pue,2)}</td><td>${fmt(r.water,1)}</td><td>${r.pm}</td></tr>`).join("")+"</tbody>";
+}
+
+function setHour(h){hour=(h+24)%24;stopPlay();render()}
+function setScen(s){scen=s;for(const b of $("scen").children)b.setAttribute("aria-pressed",b.dataset.s===s);if(s==="dust"&&hour<18)hour=18;recompute()}
+function stopPlay(){if(anim){clearInterval(anim);anim=null;$("play").textContent="Play the day"}}
+function play(){if(anim)return stopPlay();$("play").textContent="Pause";hour=0;render();anim=setInterval(()=>{if(hour>=23)return stopPlay();hour++;render()},450)}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1800)}
+async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok)}catch(e){toast("Copy failed. Select the text and copy it manually.")}}
 
 $("hour").addEventListener("input",e=>setHour(+e.target.value));
-$("scen").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;scen=b.dataset.s;for(const x of $("scen").children)x.setAttribute("aria-pressed",x===b);if(scen==="dust"&&hour<18)hour=18;recompute()});
-$("play").addEventListener("click",()=>{if(anim)return stop();$("play").textContent="Pause";hour=0;render();anim=setInterval(()=>{if(hour>=23)return stop();hour++;render()},420)});
+$("scen").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setScen(b.dataset.s)});
+$("play").addEventListener("click",play);
+$("domains").addEventListener("click",e=>{const b=e.target.closest(".kpi");if(!b)return;open=open===b.dataset.id?null:b.dataset.id;render();const nb=document.querySelector(`.kpi[data-id="${b.dataset.id}"]`);nb&&nb.focus({preventScroll:true})});
+$("evList").addEventListener("click",e=>{const b=e.target.closest(".ev");if(!b)return;setHour(+b.dataset.h);$("day").scrollIntoView()});
+$("copyLink").addEventListener("click",()=>{const u=new URL(location.href);u.search=`?s=${scen}&h=${hour}`;u.hash="";copy(u.toString(),"Link copied")});
+$("copySnap").addEventListener("click",()=>{const r=rows[hour],S=SYS();
+  const lines=[`Belmont command console, ${SCN[scen]}, ${hl(hour)}, ${r.T}°F`];
+  S.forEach(d=>{lines.push("",d[0]);d[2].forEach(k=>{const v=k.v(r);lines.push(`${k.n}: ${k.f(v)} (${k.t(r)}; ${WORD[k.s(v,r)]})`)})});
+  copy(lines.join("\n"),"Snapshot copied")});
+document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea")||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="ArrowRight"){setHour(hour+1);e.preventDefault()}else if(e.key==="ArrowLeft"){setHour(hour-1);e.preventDefault()}
+  else if(e.key===" "&&!e.target.closest("button")){play();e.preventDefault()}else if(["1","2","3"].includes(e.key))setScen(SC[+e.key-1])});
 
-$("form").innerHTML=FIELDS.map(f=>`<label for="f-${f[0]}">${f[1]} (${f[2]})<input type="number" id="f-${f[0]}" data-k="${f[0]}" min="0" step="any" value="${P[f[0]]}"></label>`).join("");
+$("form").innerHTML=FIELDS.map(f=>`<label class="f" for="f-${f[0]}">${f[1]}, ${f[2]}<input type="number" id="f-${f[0]}" data-k="${f[0]}" min="0" step="any" value="${P[f[0]]}"></label>`).join("");
 $("form").addEventListener("input",e=>{const k=e.target.dataset.k,v=+e.target.value;if(!k||!(v>0))return;P[k]=v;try{localStorage.setItem("belmontP",JSON.stringify(P))}catch(x){}recompute()});
 $("form").addEventListener("submit",e=>e.preventDefault());
-$("reset").addEventListener("click",()=>{P={...DEF};try{localStorage.removeItem("belmontP")}catch(x){}for(const f of FIELDS)$("f-"+f[0]).value=P[f[0]];recompute()});
+$("reset").addEventListener("click",()=>{P={...DEF};try{localStorage.removeItem("belmontP")}catch(x){}for(const f of FIELDS)$("f-"+f[0]).value=P[f[0]];recompute();toast("Reset to proposed values")});
 
-recompute();
-if(!matchMedia("(prefers-reduced-motion: reduce)").matches){intro=true;hour=0;render();let h=0;const t=setInterval(()=>{if(anim||hour!==h){clearInterval(t);intro=false;return}h+=1;hour=h;render();if(h>=17){clearInterval(t);intro=false;prev={};render()}},70)}
+addEventListener("scroll",()=>{const m=document.documentElement.scrollHeight-innerHeight;$("prog").style.width=(m>0?scrollY/m*100:0)+"%"},{passive:true});
+
+for(const b of $("scen").children)b.setAttribute("aria-pressed",b.dataset.s===scen);
+const target=hour;
+if(!RM&&!qs.has("h")){hour=0;recompute();requestAnimationFrame(()=>setTimeout(()=>{hour=target;render()},350))}else recompute();
 }
 </script>
 </body>
