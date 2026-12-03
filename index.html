@@ -442,10 +442,22 @@ const B=[-112.85,33.5],PL=[{n:"Phoenix",c:[-112.074,33.448],v:["az","site"],dy:4
 const I10={type:"LineString",coordinates:[[-112.07,33.46],[-112.3,33.46],[-112.48,33.44],[-112.6,33.44],[-112.78,33.44],[-112.94,33.47],[-113.1,33.52],[-113.35,33.6]]};
 const VIEWS={globe:{c:B,k:1},az:{c:[-111.8,34.2],k:11},site:{c:B,k:620}};
 // Phase 1 blueprint, scaled so the parcel covers 24,800 acres and centered on the site
-const PLAN={src:"belmont-site.webp",dlon:.1488,dlat:.101},PW=[B[0]-PLAN.dlon/2,B[1]+PLAN.dlat/2],PE=[B[0]+PLAN.dlon/2,B[1]-PLAN.dlat/2];
-new Image().src=PLAN.src;
+// Phase 1 land-use plan, redrawn from the team blueprint. Points are on a 900 x 730 grid
+// scaled so the parcel covers about 24,800 acres, centered on the site.
+const PLAN={dlon:.1488,dlat:.101},PW=[B[0]-PLAN.dlon/2,B[1]+PLAN.dlat/2],PE=[B[0]+PLAN.dlon/2,B[1]-PLAN.dlat/2];
+const pg=(x,y)=>[PW[0]+x/900*PLAN.dlon,PW[1]-y/730*PLAN.dlat];
+const ZONES=[
+ {n:"Neighborhood pods",f:"#d3cec4",l:[285,500],p:[[355,75],[635,75],[635,0],[890,0],[890,712],[430,690],[330,600],[240,500],[160,390],[140,320],[355,320]]},
+ {n:"Desert preserve",f:"rgba(46,125,85,.32)",l:[760,170],p:[[635,0],[890,0],[890,355],[670,355],[610,250],[598,75],[635,75]]},
+ {n:"Commercial and data spine",f:"#b9bcc0",l:[0,0],p:[[358,75],[425,75],[470,190],[555,380],[612,592],[522,592],[468,420],[385,250],[360,180]]},
+ {n:"Civic hub",f:"rgba(168,106,0,.38)",l:[592,345],p:[[515,322],[570,292],[625,258],[662,292],[664,340],[622,386],[572,410],[545,372]]},
+ {n:"Data centers and solar",f:"rgba(232,100,58,.42)",l:[560,655],p:[[420,600],[890,600],[890,712],[430,690],[396,645]]}];
+const DPR=[[[682,290],[765,290],[765,345],[682,345]],[[705,640],[785,640],[785,690],[705,690]]];
+const CANAL=[[390,75],[440,190],[520,380],[568,592],[572,690]];
+const LOOP=[[402,200],[470,160],[530,165],[540,240],[600,300],[700,320],[722,345],[722,470],[830,470],[830,580],[700,590],[560,560],[470,560],[300,520],[270,430],[330,400],[480,410]];
+const I11=[[10,100],[60,240],[150,420],[260,560],[360,650],[470,700],[620,715],[890,725]];
 const NOTES={globe:"Belmont site, approximate: 24,800 acres off I-10 between Buckeye and Tonopah, about 45 miles west of Phoenix",
- site:"Phase 1 blueprint, approximate: preserve (green), commercial and data spine (teal), civic hub (orange), neighborhood pods (slate), data centers and solar (rust), DPR plant (purple)"};
+ site:"Phase 1 land-use plan, approximate: 24,800 acres off I-10. Dashed line is the potable water loop; dark squares are the DPR water recycling plants"};
 NOTES.az=NOTES.globe;
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let rot=[-20,-15,0],k=1,view="globe",land,az,timer;
@@ -465,7 +477,14 @@ function draw(){
   if(site){const po=Math.max(0,Math.min(1,(Math.log(k)-Math.log(120))/(Math.log(400)-Math.log(120))));
    h+=`<path d="${path(I10)}" fill="none" stroke="var(--ink3)" stroke-width="2" opacity="${1-po}"/>`+
    `<path d="${path(foot)}" fill="rgba(232,100,58,.22)" stroke="var(--accent)" stroke-width="1.5" opacity="${1-po}"/>`;
-   if(po>0){const[x0,y0]=proj(PW),[x1,y1]=proj(PE);h+=`<image href="${PLAN.src}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" preserveAspectRatio="none" opacity="${po}"/>`}
+   if(po>0){const P=pts=>pts.map(([x,y])=>proj(pg(x,y)).map(v=>v.toFixed(1)).join(",")),poly=pts=>"M"+P(pts).join("L")+"Z",line=pts=>"M"+P(pts).join("L");
+    h+=`<g opacity="${po}"><path d="${line(I11)}" fill="none" stroke="var(--ink3)" stroke-width="3"/>`;
+    ZONES.forEach(z=>{h+=`<path d="${poly(z.p)}" fill="${z.f}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`});
+    h+=`<path d="${line(CANAL)}" fill="none" stroke="#fff" stroke-width="2"/>`+
+     `<path d="${line(LOOP)}" fill="none" stroke="var(--accentInk)" stroke-width="1.2" stroke-dasharray="3 3"/>`+
+     DPR.map(d=>`<path d="${poly(d)}" fill="var(--accentInk)"/>`).join("");
+    const lab=(x,y,t,a="middle")=>{const[px,py]=proj(pg(x,y));return`<text x="${px}" y="${py}" text-anchor="${a}" font-size="11" fill="var(--ink2)">${t}</text>`};
+    h+=lab(760,175,"Preserve")+lab(592,350,"Civic hub")+lab(330,470,"Neighborhoods")+lab(530,662,"Data centers + solar")+lab(470,300,"Spine","end")+lab(770,325,"DPR","start")+lab(40,250,"I-11","end")+"</g>"}
    if(po<1){const ly=proj([-112.3,33.46]);h+=`<text x="${ly[0]}" y="${ly[1]+18}" font-size="12" fill="var(--ink3)" opacity="${1-po}">I-10, approximate</text>`}}
   PL.forEach(p=>{if(p.v.includes(view)&&k>3&&vis(p.c)){const[x,y]=proj(p.c),plan=k>120;h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/><text x="${plan?x:p.end&&site?x-8:x+8}" y="${y+(plan?20:site?p.dy:4)}"${plan?' text-anchor="middle"':p.end&&site?' text-anchor="end"':""} font-size="13" fill="var(--ink2)">${p.n}</text>`}});
   if(k>120&&vis(B)){const[x,y]=proj([B[0],PW[1]]);h+=`<text x="${x}" y="${y-12}" text-anchor="middle" font-size="14" fill="var(--ink)">Belmont, Phase 1 plan</text>`}
