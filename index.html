@@ -156,7 +156,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-betw
  <figure style="margin:0">
   <div class="globe" id="globe"><svg id="gsvg" role="img" aria-label="Globe showing the location of Belmont, Arizona. Drag to rotate."></svg></div>
   <div class="gctl"><span class="gcap">Drag to rotate</span><div class="seg sm" role="group" aria-label="Map view" id="gview"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="az" aria-pressed="false">Arizona</button><button data-v="site" aria-pressed="false">Site</button></div></div>
-  <figcaption class="gnote">Belmont site, approximate: 24,800 acres off I-10 between Buckeye and Tonopah, about 45 miles west of Phoenix</figcaption>
+  <figcaption class="gnote" id="gnote">Belmont site, approximate: 24,800 acres off I-10 between Buckeye and Tonopah, about 45 miles west of Phoenix</figcaption>
  </figure>
 </div>
 
@@ -440,7 +440,13 @@ const fail=()=>{box.innerHTML='<div class="gfail">The map data did not load. Bel
 if(!window.d3||!window.topojson){fail()}else{
 const B=[-112.85,33.5],PL=[{n:"Phoenix",c:[-112.074,33.448],v:["az","site"],dy:4},{n:"Buckeye",c:[-112.584,33.370],v:["site"],dy:16},{n:"Tonopah",c:[-112.937,33.494],v:["site"],dy:18,end:1}];
 const I10={type:"LineString",coordinates:[[-112.07,33.46],[-112.3,33.46],[-112.48,33.44],[-112.6,33.44],[-112.78,33.44],[-112.94,33.47],[-113.1,33.52],[-113.35,33.6]]};
-const VIEWS={globe:{c:B,k:1},az:{c:[-111.8,34.2],k:11},site:{c:[-112.5,33.5],k:72}};
+const VIEWS={globe:{c:B,k:1},az:{c:[-111.8,34.2],k:11},site:{c:B,k:620}};
+// Phase 1 blueprint, scaled so the parcel covers 24,800 acres and centered on the site
+const PLAN={src:"belmont-site.webp",dlon:.1488,dlat:.101},PW=[B[0]-PLAN.dlon/2,B[1]+PLAN.dlat/2],PE=[B[0]+PLAN.dlon/2,B[1]-PLAN.dlat/2];
+new Image().src=PLAN.src;
+const NOTES={globe:"Belmont site, approximate: 24,800 acres off I-10 between Buckeye and Tonopah, about 45 miles west of Phoenix",
+ site:"Phase 1 blueprint, approximate: preserve (green), commercial and data spine (teal), civic hub (orange), neighborhood pods (slate), data centers and solar (rust), DPR plant (purple)"};
+NOTES.az=NOTES.globe;
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let rot=[-20,-15,0],k=1,view="globe",land,az,timer;
 const proj=d3.geoOrthographic().clipAngle(90).precision(.3),path=d3.geoPath(proj),grat=d3.geoGraticule10();
@@ -456,15 +462,20 @@ function draw(){
    `<path d="${path(grat)}" fill="none" stroke="var(--rule)" stroke-width="1"/>`+
    `<path d="${path(land)}" fill="#e2dfd8" stroke="#fff" stroke-width=".6"/>`+
    `<path d="${path(az)}" fill="${site?"none":"rgba(232,100,58,.16)"}" stroke="var(--accent)" stroke-width="${k>2?1.2:.8}"/>`;
-  if(site){const m=proj(I10.coordinates[7]);h+=`<path d="${path(I10)}" fill="none" stroke="var(--ink3)" stroke-width="2"/><text x="${proj([-112.3,33.46])[0]}" y="${proj([-112.3,33.46])[1]+18}" font-size="12" fill="var(--ink3)">I-10, approximate</text>`+
-   `<path d="${path(foot)}" fill="rgba(232,100,58,.22)" stroke="var(--accent)" stroke-width="1.5"/>`}
-  PL.forEach(p=>{if(p.v.includes(view)&&k>3&&vis(p.c)){const[x,y]=proj(p.c);h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/><text x="${p.end&&site?x-8:x+8}" y="${y+(site?p.dy:4)}"${p.end&&site?' text-anchor="end"':""} font-size="13" fill="var(--ink2)">${p.n}</text>`}});
-  if(vis(B)){const[x,y]=proj(B);h+=(site?"":`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="var(--accent)" stroke-opacity=".45"/>`)+`<circle cx="${x}" cy="${y}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-(site?24:16)}" text-anchor="middle" font-size="14" fill="var(--ink)">${site?"Belmont site":"Belmont"}</text>`}
+  if(site){const po=Math.max(0,Math.min(1,(Math.log(k)-Math.log(120))/(Math.log(400)-Math.log(120))));
+   h+=`<path d="${path(I10)}" fill="none" stroke="var(--ink3)" stroke-width="2" opacity="${1-po}"/>`+
+   `<path d="${path(foot)}" fill="rgba(232,100,58,.22)" stroke="var(--accent)" stroke-width="1.5" opacity="${1-po}"/>`;
+   if(po>0){const[x0,y0]=proj(PW),[x1,y1]=proj(PE);h+=`<image href="${PLAN.src}" x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" preserveAspectRatio="none" opacity="${po}"/>`}
+   if(po<1){const ly=proj([-112.3,33.46]);h+=`<text x="${ly[0]}" y="${ly[1]+18}" font-size="12" fill="var(--ink3)" opacity="${1-po}">I-10, approximate</text>`}}
+  PL.forEach(p=>{if(p.v.includes(view)&&k>3&&vis(p.c)){const[x,y]=proj(p.c),plan=k>120;h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/><text x="${plan?x:p.end&&site?x-8:x+8}" y="${y+(plan?20:site?p.dy:4)}"${plan?' text-anchor="middle"':p.end&&site?' text-anchor="end"':""} font-size="13" fill="var(--ink2)">${p.n}</text>`}});
+  if(k>120&&vis(B)){const[x,y]=proj([B[0],PW[1]]);h+=`<text x="${x}" y="${y-12}" text-anchor="middle" font-size="14" fill="var(--ink)">Belmont, Phase 1 plan</text>`}
+  else if(vis(B)){const[x,y]=proj(B);h+=(site?"":`<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="var(--accent)" stroke-opacity=".45"/>`)+`<circle cx="${x}" cy="${y}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y-(site?24:16)}" text-anchor="middle" font-size="14" fill="var(--ink)">${site?"Belmont site":"Belmont"}</text>`}
   h+=`</g><circle cx="${S/2}" cy="${S/2}" r="${R}" fill="none" stroke="var(--rule2)"/>`;
   svgEl.innerHTML=h;
 }
 function go(v,instant){
   view=v;for(const b of document.querySelectorAll("#gview button"))b.setAttribute("aria-pressed",b.dataset.v===v);
+  document.getElementById("gnote").textContent=NOTES[v];
   const T=VIEWS[v],r1=[-T.c[0],-T.c[1],0],r0=rot.slice(),k0=k;
   if(timer)timer.stop();
   if(instant||RM){rot=r1;k=T.k;draw();return}
